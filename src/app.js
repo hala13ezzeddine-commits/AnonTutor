@@ -1,0 +1,22 @@
+const express = require('express');
+const path = require('path');
+
+const app = express();
+
+// 1) View engine: when we call res.render('home'), Express looks for views/home.ejs
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, '..', 'views'));
+
+// 2) Body parsers: turn the raw request body into a JS object at req.body
+app.use(express.json());                          // for JSON (API calls)
+app.use(express.urlencoded({ extended: false })); // for HTML <form> submissions
+
+// 3) Static files: anything in /public is served directly (e.g. /css/style.css)
+app.use(express.static(path.join(__dirname, '..', 'public')));
+
+// 4) A test route
+app.get('/api/health', (req, res) => {
+  res.json({ data: { status: 'working' } });
+});
+
+module.exports = app;
