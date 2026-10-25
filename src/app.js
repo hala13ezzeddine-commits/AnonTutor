@@ -1,30 +1,35 @@
 const express = require('express');
 const path = require('path');
 const db = require('./config/db');
+const asyncHandler = require('./utils/asyncHandler');
+const notFound = require('./middleware/notFound');
+const errorHandler = require('./middleware/errorHandler');
+const subjectRoutes = require('./routes/subjectRoutes');
 
 const app = express();
 
-// 1) View engine: when we call res.render('home'), Express looks for views/home.ejs
+// View engine (EJS)
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
 
-// 2) Body parsers: turn the raw request body into a JS object at req.body
-app.use(express.json());                          // for JSON (API calls)
-app.use(express.urlencoded({ extended: false })); // for HTML <form> submissions
+// Body parsers
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
 
-// 3) Static files: anything in /public is served directly (e.g. /css/style.css)
+// Static files
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
-// 4) A test route
-// Health check: confirms the server AND the database are working
-app.get('/api/health', async (req, res) => {
-  try {
-    const result = await db.query('SELECT NOW() AS time');
-    res.json({ data: { status: 'ok', dbTime: result.rows[0].time } });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: { code: 'DB_ERROR', message: 'Database unavailable.' } });
-  }
-});
+// Health check
+app.get('/api/health', asyncHandler(async (req, res) => {
+  const result = await db.query('SELECT NOW() AS time');
+  res.json({ data: { status: 'ok', dbTime: result.rows[0].time } });
+}));
+
+// API routes
+app.use('/api/subjects', subjectRoutes);
+
+// These two MUST come last, in this order
+app.use(notFound);
+app.use(errorHandler);
 
 module.exports = app;
