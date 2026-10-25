@@ -5,6 +5,7 @@ const asyncHandler = require('./utils/asyncHandler');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 const subjectRoutes = require('./routes/subjectRoutes');
+const authRoutes = require('./routes/authRoutes');
 
 const app = express();
 
@@ -24,9 +25,13 @@ app.get('/api/health', asyncHandler(async (req, res) => {
   const result = await db.query('SELECT NOW() AS time');
   res.json({ data: { status: 'ok', dbTime: result.rows[0].time } });
 }));
+// API routes
+app.use('/api/auth', authRoutes);
+app.use('/api/subjects', subjectRoutes);
 
 // API routes
 app.use('/api/subjects', subjectRoutes);
+
 
 // These two MUST come last, in this order
 app.use(notFound);
