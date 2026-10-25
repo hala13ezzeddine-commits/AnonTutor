@@ -1,11 +1,14 @@
-// Rules shared by many routes.
-
-function validateIdParam(req) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0) {
-    return [{ field: 'id', message: 'ID must be a positive integer.' }];
-  }
-  return [];
+/// Returns a validator that checks req.params[paramName] is a positive integer.
+function validatePositiveIntParam(paramName) {
+  return (req) => {
+    const value = Number(req.params[paramName]);
+    if (!Number.isInteger(value) || value <= 0) {
+      return [{ field: paramName, message: `${paramName} must be a positive integer.` }];
+    }
+    return [];
+  };
 }
 
-module.exports = { validateIdParam };
+const validateIdParam = validatePositiveIntParam('id');
+
+module.exports = { validatePositiveIntParam, validateIdParam };
