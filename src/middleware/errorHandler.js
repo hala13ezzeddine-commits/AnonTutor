@@ -1,6 +1,7 @@
 // all errors becom JSON
 const AppError = require('../utils/AppError');
 const multer = require('multer');
+const { deleteFiles } = require('../utils/fileUtils');
 // PostgreSQL error codes → safe HTTP responses (backup for rules the DB enforces).
 const PG_ERRORS = {
   '23505': [409, 'CONFLICT', 'This value already exists.'],                 // unique_violation
@@ -11,13 +12,21 @@ const PG_ERRORS = {
 const UPLOAD_ERRORS = {
   LIMIT_FILE_SIZE: 'Each file must be at most 10 MB.',
   LIMIT_FILE_COUNT: 'You can upload at most 5 files at once.',
-  LIMIT_UNEXPECTED_FILE: 'Send up to 5 files, in a form field named "files".',
+    LIMIT_UNEXPECTED_FILE: 'Unexpected file field. Use "files" for request files or "file" for study materials.',
 };
 
 // Express knows this is an error handler because it has 4 parameters.
 // eslint-disable-next-line no-unused-vars
+// If the request uploaded files and then failed anywhere, delete those files from disk.
+function cleanupUploads(req) {
+  const paths = [];
+  if (req.file) paths.push(req.file.path);
+  if (Array.isArray(req.files)) paths.push(...req.files.map((f) => f.path));
+  if (paths.length > 0) deleteFiles(paths); // fire-and-forget; deleteFiles ignores missing files
+}
 function errorHandler(err, req, res, next) {
   // 1) Errors we threw on purpose
+  cleanupUploads(req);
   if (err instanceof AppError) {
     const body = { code: err.code, message: err.message };
     if (err.details) body.details = err.details;
