@@ -1,0 +1,20 @@
+<%- include('../partials/header') %>
+<section class="card narrow">
+  <h1>Log in</h1>
+
+  <% if (errors.form) { %><div class="flash flash-error"><%= errors.form %></div><% } %>
+
+  <form method="post" action="/login" novalidate>
+    <label for="email">Email</label>
+    <input id="email" type="email" name="email" value="<%= values.email || '' %>" required>
+    <%- include('../partials/fieldError', { field: 'email' }) %>
+
+    <label for="password">Password</label>
+    <input id="password" type="password" name="password" required>
+    <%- include('../partials/fieldError', { field: 'password' }) %>
+
+    <button type="submit">Log in</button>
+  </form>
+  <p class="muted">No account yet? <a href="/register">Register</a></p>
+</section>
+<%- include('../partials/footer') %>

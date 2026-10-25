@@ -1,0 +1,32 @@
+<%- include('../partials/header') %>
+<section class="card narrow">
+  <h1>Create an account</h1>
+  <p class="muted">Other users will only ever see your pseudonym, never your email.</p>
+
+  <% if (errors.form) { %><div class="flash flash-error"><%= errors.form %></div><% } %>
+
+  <form method="post" action="/register" novalidate>
+    <label for="email">Email</label>
+    <input id="email" type="email" name="email" value="<%= values.email || '' %>">
+    <%- include('../partials/fieldError', { field: 'email' }) %>
+
+    <label for="password">Password <span class="muted">(8+ characters, a letter and a number)</span></label>
+    <input id="password" type="password" name="password">
+    <%- include('../partials/fieldError', { field: 'password' }) %>
+
+    <label for="anonymous_name">Pseudonym <span class="muted">(3-30 letters, numbers, _)</span></label>
+    <input id="anonymous_name" name="anonymous_name" value="<%= values.anonymous_name || '' %>">
+    <%- include('../partials/fieldError', { field: 'anonymous_name' }) %>
+
+    <label for="role">I am a</label>
+    <select id="role" name="role">
+      <option value="student" <%= values.role === 'student' ? 'selected' : '' %>>Student</option>
+      <option value="tutor" <%= values.role === 'tutor' ? 'selected' : '' %>>Tutor</option>
+    </select>
+    <%- include('../partials/fieldError', { field: 'role' }) %>
+
+    <button type="submit">Register</button>
+  </form>
+  <p class="muted">Already registered? <a href="/login">Log in</a></p>
+</section>
+<%- include('../partials/footer') %>

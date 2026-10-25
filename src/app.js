@@ -12,6 +12,7 @@ const requestRoutes = require('./routes/requestRoutes');
 const assignmentRoutes = require('./routes/assignmentRoutes');
 const libraryRoutes = require('./routes/libraryRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const pageRoutes = require('./routes/pageRoutes');
 
 const app = express();
 
@@ -54,6 +55,14 @@ app.use('/api/subjects', subjectRoutes);
 // API routes
 app.use('/api/subjects', subjectRoutes);
 
+
+
+
+// Unknown API URLs → JSON 404 right here (they never reach the pages)
+app.use('/api', notFound);
+
+// Pages (EJS)
+app.use(pageRoutes);
 
 // These two MUST come last, in this order
 app.use(notFound);
