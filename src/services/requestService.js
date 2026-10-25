@@ -131,4 +131,5 @@ module.exports = {
   attachFiles,
   getFileForDownload,
   expireOverdueRequests,
+  loadVisibleRequest,
 };
