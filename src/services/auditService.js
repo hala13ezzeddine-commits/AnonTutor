@@ -5,5 +5,9 @@ const auditRepository = require('../repositories/auditRepository');
 async function recordAdminAction(client, { adminId, action, entityType, entityId, details = {} }) {
   await auditRepository.create({ adminId, action, entityType, entityId, details }, client);
 }
+async function listAuditLog({ entityType, limit = 50 }) {
+  return auditRepository.list({ entityType, limit });
+}
 
-module.exports = { recordAdminAction };
+module.exports = { recordAdminAction, listAuditLog };
+

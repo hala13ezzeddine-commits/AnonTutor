@@ -1,4 +1,4 @@
-const { query } = require('../config/db');
+const { query, pool } = require('../config/db');
 
 // sender_role/sender_name instead of sender_id: users only ever see pseudonyms and roles.
 const MESSAGE_SELECT = `
@@ -22,6 +22,21 @@ async function create({ assignmentId, senderId, body }) {
   );
   return result.rows[0];
 }
+async function findById(messageId) {
+  const result = await query(
+    'SELECT message_id, assignment_id, is_hidden FROM messages WHERE message_id = $1',
+    [messageId]
+  );
+  return result.rows[0] || null;
+}
+
+async function setHidden({ messageId, isHidden }, client = pool) {
+  const result = await client.query(
+    'UPDATE messages SET is_hidden = $2 WHERE message_id = $1 AND is_hidden <> $2',
+    [messageId, isHidden]
+  );
+  return result.rowCount > 0;
+}
 
 // Newest `limit` visible messages, optionally only those older than `beforeId`.
 async function findByAssignment({ assignmentId, beforeId, limit }) {
@@ -40,4 +55,4 @@ async function findByAssignment({ assignmentId, beforeId, limit }) {
   return result.rows;
 }
 
-module.exports = { create, findByAssignment };
+module.exports = { create, findByAssignment, findById, setHidden };

@@ -10,6 +10,13 @@ const {
   validateReviewQueueQuery,
   validateMaterialReview,
 } = require('../validators/libraryValidators');
+const adminController = require('../controllers/adminController');
+const {
+  validateUserListQuery,
+  validateUserStatus,
+  validateMessageVisibility,
+  validateAuditQuery,
+} = require('../validators/adminValidators');
 
 const router = express.Router();
 
@@ -25,5 +32,19 @@ router.patch(
   validate(validateMaterialReview),
   asyncHandler(adminLibraryController.review)
 );
-
+router.get('/stats', asyncHandler(adminController.getStats));
+router.get('/users', validate(validateUserListQuery), asyncHandler(adminController.listUsers));
+router.patch(
+  '/users/:id/status',
+  validate(validateIdParam),
+  validate(validateUserStatus),
+  asyncHandler(adminController.setUserStatus)
+);
+router.patch(
+  '/messages/:id/visibility',
+  validate(validateIdParam),
+  validate(validateMessageVisibility),
+  asyncHandler(adminController.setMessageVisibility)
+);
+router.get('/audit-log', validate(validateAuditQuery), asyncHandler(adminController.listAuditLog));
 module.exports = router;

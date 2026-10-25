@@ -9,6 +9,7 @@ const TRANSITIONS = {
   accepted:  { by: 'tutor',   from: 'offered' },
   declined:  { by: 'tutor',   from: 'offered' },
   cancelled: { by: 'student', from: 'offered' },
+  completed: { by: 'student', from: 'accepted' },
 };
 
 // Is this user the tutor or the student of the assignment? (null = neither)
@@ -74,20 +75,27 @@ async function changeStatus(user, assignmentId, newStatus) {
     throw AppError.conflict(`Cannot change an assignment from "${assignment.status}" to "${newStatus}".`);
   }
 
-  if (newStatus === 'accepted') {
+    // Each entry: the assignment change + the request change that must happen with it.
+  const REQUEST_CHANGE = {
+    accepted:  { from: 'open',     to: 'assigned' },
+    completed: { from: 'assigned', to: 'completed' },
+  };
+  const requestChange = REQUEST_CHANGE[newStatus];
+
+  if (requestChange) {
     // Two tables must change together → one transaction.
     await withTransaction(async (client) => {
-      const accepted = await assignmentRepository.updateStatus(
-        { assignmentId, fromStatus: 'offered', toStatus: 'accepted' },
+      const changed = await assignmentRepository.updateStatus(
+        { assignmentId, fromStatus: rule.from, toStatus: newStatus },
         client
       );
-      if (!accepted) throw AppError.conflict('This offer is no longer available.');
+      if (!changed) throw AppError.conflict('This assignment was just changed by someone else.');
 
-      const assigned = await requestRepository.updateStatus(
-        { requestId: assignment.request_id, fromStatus: 'open', toStatus: 'assigned' },
+      const requestUpdated = await requestRepository.updateStatus(
+        { requestId: assignment.request_id, fromStatus: requestChange.from, toStatus: requestChange.to },
         client
       );
-      if (!assigned) throw AppError.conflict('This request is no longer open.');
+      if (!requestUpdated) throw AppError.conflict('The request is not in the expected state.');
     });
   } else {
     // Only one table changes → no transaction needed.
@@ -98,6 +106,7 @@ async function changeStatus(user, assignmentId, newStatus) {
     });
     if (!changed) throw AppError.conflict('This offer is no longer available.');
   }
+    
 
   return getAssignment(user, assignmentId);
 }

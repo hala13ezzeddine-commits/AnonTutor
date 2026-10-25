@@ -1,4 +1,4 @@
-const CHANGEABLE_STATUSES = ['accepted', 'declined', 'cancelled'];
+const CHANGEABLE_STATUSES = ['accepted', 'declined', 'cancelled','completed'];
 
 function validateCreateAssignment(req) {
   const { tutor_id: tutorId } = req.body;
