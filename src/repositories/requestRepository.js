@@ -1,5 +1,4 @@
-const { query } = require('../config/db');
-
+const { query, pool } = require('../config/db');
 // Columns we return for a request (written by us, not user input, so it's safe to reuse).
 const REQUEST_COLUMNS = `
   r.request_id, r.student_id, r.subject_id, s.name AS subject_name,
@@ -41,8 +40,10 @@ async function findByStudent(studentId) {
 }
 
 // Changes status only if it is still `fromStatus` (safe if two requests race).
-async function updateStatus({ requestId, fromStatus, toStatus }) {
-  const result = await query(
+// Changes status only if it is still `fromStatus` (safe if two requests race).
+// Pass `client` to run it inside a transaction.
+async function updateStatus({ requestId, fromStatus, toStatus }, client = pool) {
+  const result = await client.query(
     `UPDATE help_requests
         SET status = $3, updated_at = NOW()
       WHERE request_id = $1 AND status = $2`,

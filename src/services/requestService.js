@@ -5,11 +5,9 @@ const subjectRepository = require('../repositories/subjectRepository');
 const AppError = require('../utils/AppError');
 const { matchesSignature, deleteFiles } = require('../utils/fileUtils');
 const { UPLOAD_DIR, MAX_FILES_PER_REQUEST } = require('../config/upload');
-
+const { withTransaction } = require('../config/db');
+const assignmentRepository = require('../repositories/assignmentRepository');
 // Who may see a request: its student or an admin. (Tutors are added in Category 8.)
-function canView(user, request) {
-  return user.role === 'admin' || String(request.student_id) === String(user.user_id);
-}
 
 // Removes student_id from responses: other users must never learn who the student is.
 function toResponse(request, files) {
@@ -18,9 +16,22 @@ function toResponse(request, files) {
   return files ? { ...rest, files } : rest;
 }
 
+// Who may see a request: its student, an admin, or a tutor with an offer/job on it.
+async function canView(user, request) {
+  if (user.role === 'admin') return true;
+  if (String(request.student_id) === String(user.user_id)) return true;
+  if (user.role === 'tutor') {
+    return assignmentRepository.existsActiveForTutor({
+      requestId: request.request_id,
+      tutorId: user.user_id,
+    });
+  }
+  return false;
+}
+
 async function loadVisibleRequest(user, requestId) {
   const request = await requestRepository.findById(requestId);
-  if (!request || !canView(user, request)) {
+  if (!request || !(await canView(user, request))) {
     throw AppError.notFound('Request not found.');
   }
   return request;
@@ -57,12 +68,15 @@ async function listMyRequests(studentId) {
 async function cancelRequest(user, requestId) {
   await loadVisibleRequest(user, requestId);
 
-  const changed = await requestRepository.updateStatus({
-    requestId,
-    fromStatus: 'open',
-    toStatus: 'cancelled',
+  await withTransaction(async (client) => {
+    const changed = await requestRepository.updateStatus(
+      { requestId, fromStatus: 'open', toStatus: 'cancelled' },
+      client
+    );
+    if (!changed) throw AppError.conflict('Only open requests can be cancelled.');
+
+    await assignmentRepository.cancelOpenOffers(requestId, client);
   });
-  if (!changed) throw AppError.conflict('Only open requests can be cancelled.');
 
   return getRequest(user, requestId);
 }

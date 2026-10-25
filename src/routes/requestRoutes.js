@@ -7,6 +7,8 @@ const { uploadRequestFiles } = require('../config/upload');
 const { validateIdParam, validatePositiveIntParam } = require('../validators/commonValidators');
 const { validateCreateRequest, validateStatusChange } = require('../validators/requestValidators');
 const matchingController = require('../controllers/matchingController');
+const assignmentController = require('../controllers/assignmentController');
+const { validateCreateAssignment } = require('../validators/assignmentValidators');
 
 const router = express.Router();
 const studentOnly = [requireAuth, requireRole('student')];
@@ -21,6 +23,13 @@ router.get(
   requireRole('student', 'admin'),
   validate(validateIdParam),
   asyncHandler(matchingController.getMatches)
+);
+router.post(
+  '/:id/assignments',
+  studentOnly,
+  validate(validateIdParam),
+  validate(validateCreateAssignment),
+  asyncHandler(assignmentController.offer)
 );
 router.patch(
   '/:id/status',
