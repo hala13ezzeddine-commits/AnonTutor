@@ -1,12 +1,17 @@
 // all errors becom JSON
 const AppError = require('../utils/AppError');
-
+const multer = require('multer');
 // PostgreSQL error codes → safe HTTP responses (backup for rules the DB enforces).
 const PG_ERRORS = {
   '23505': [409, 'CONFLICT', 'This value already exists.'],                 // unique_violation
   '23503': [400, 'INVALID_REFERENCE', 'A referenced record does not exist.'], // foreign_key_violation
   '23514': [400, 'VALIDATION_ERROR', 'A value is outside the allowed range.'], // check_violation
   '22P02': [400, 'VALIDATION_ERROR', 'A value has the wrong format.'],       // invalid_text_representation
+};
+const UPLOAD_ERRORS = {
+  LIMIT_FILE_SIZE: 'Each file must be at most 10 MB.',
+  LIMIT_FILE_COUNT: 'You can upload at most 5 files at once.',
+  LIMIT_UNEXPECTED_FILE: 'Send up to 5 files, in a form field named "files".',
 };
 
 // Express knows this is an error handler because it has 4 parameters.
@@ -17,6 +22,11 @@ function errorHandler(err, req, res, next) {
     const body = { code: err.code, message: err.message };
     if (err.details) body.details = err.details;
     return res.status(err.statusCode).json({ error: body });
+  }
+    // 1b) File upload errors from multer (too big, too many, wrong field name)
+  if (err instanceof multer.MulterError) {
+    const message = UPLOAD_ERRORS[err.code] || 'File upload failed.';
+    return res.status(400).json({ error: { code: 'UPLOAD_ERROR', message } });
   }
 
   // 2) Database constraint errors (the DB's "last line of defense")

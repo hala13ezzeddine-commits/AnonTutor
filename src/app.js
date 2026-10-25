@@ -8,6 +8,7 @@ const subjectRoutes = require('./routes/subjectRoutes');
 const authRoutes = require('./routes/authRoutes');
 const { sessionMiddleware } = require('./config/session');
 const tutorRoutes = require('./routes/tutorRoutes');
+const requestRoutes = require('./routes/requestRoutes');
 
 const app = express();
 
@@ -25,6 +26,10 @@ app.use(sessionMiddleware);
 app.use('/api/auth', authRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/tutors', tutorRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/subjects', subjectRoutes);
+app.use('/api/tutors', tutorRoutes);
+app.use('/api/requests', requestRoutes);
 
 // Static files
 app.use(express.static(path.join(__dirname, '..', 'public')));

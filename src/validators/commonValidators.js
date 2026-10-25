@@ -1,4 +1,6 @@
-/// Returns a validator that checks req.params[paramName] is a positive integer.
+const MONEY_REGEX = /^\d+(\.\d{1,2})?$/;
+
+// Returns a validator that checks req.params[paramName] is a positive integer.
 function validatePositiveIntParam(paramName) {
   return (req) => {
     const value = Number(req.params[paramName]);
@@ -11,4 +13,15 @@ function validatePositiveIntParam(paramName) {
 
 const validateIdParam = validatePositiveIntParam('id');
 
-module.exports = { validatePositiveIntParam, validateIdParam };
+// A positive amount, at most `max`, with at most 2 decimal places.
+function isValidMoney(value, max) {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value > 0 &&
+    value <= max &&
+    MONEY_REGEX.test(String(value))
+  );
+}
+
+module.exports = { validatePositiveIntParam, validateIdParam, isValidMoney };
