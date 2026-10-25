@@ -1,5 +1,6 @@
 -- ---------- RESET (development only) ----------
 -- Children first, then parents (a parent can't be dropped while a FK points to it).
+DROP TABLE IF EXISTS "session";
 DROP TABLE IF EXISTS audit_log;
 DROP TABLE IF EXISTS reports;
 DROP TABLE IF EXISTS reviews;
@@ -226,6 +227,13 @@ CREATE TABLE study_materials (
   reviewed_at TIMESTAMPTZ,
   CHECK (status = 'pending' OR (reviewer_id IS NOT NULL AND reviewed_at IS NOT NULL))
 );
+-- ---------- SESSIONS (used by connect-pg-simple / express-session) ----------
+CREATE TABLE "session" (
+  "sid"    VARCHAR      NOT NULL PRIMARY KEY,
+  "sess"   JSON         NOT NULL,
+  "expire" TIMESTAMP(6) NOT NULL
+);
+CREATE INDEX idx_session_expire ON "session" ("expire");
 -- ---------- INDEXES ----------
 -- PostgreSQL does NOT index foreign keys automatically, so we add the ones we search by.
 CREATE INDEX idx_help_requests_student       ON help_requests (student_id);

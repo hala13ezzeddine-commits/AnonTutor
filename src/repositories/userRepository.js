@@ -29,4 +29,14 @@ async function create({ email, passwordHash, role, anonymousName }) {
   return result.rows[0];
 }
 
-module.exports = { findByEmailForAuth, findByAnonymousName, create };
+async function findById(userId) {
+  const result = await query(
+    `SELECT user_id, email, role, anonymous_name, is_active, created_at
+       FROM users
+      WHERE user_id = $1`,
+    [userId]
+  );
+  return result.rows[0] || null;
+}
+
+module.exports = { findByEmailForAuth, findByAnonymousName, findById, create };

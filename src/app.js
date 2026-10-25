@@ -6,6 +6,7 @@ const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 const subjectRoutes = require('./routes/subjectRoutes');
 const authRoutes = require('./routes/authRoutes');
+const { sessionMiddleware } = require('./config/session');
 
 const app = express();
 
@@ -16,6 +17,8 @@ app.set('views', path.join(__dirname, '..', 'views'));
 // Body parsers
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+// Sessions (must come before any route that uses req.session)
+app.use(sessionMiddleware);
 
 // Static files
 app.use(express.static(path.join(__dirname, '..', 'public')));

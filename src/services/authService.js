@@ -3,6 +3,8 @@ const userRepository = require('../repositories/userRepository');
 const AppError = require('../utils/AppError');
 
 const BCRYPT_ROUNDS = 12;
+// Used when the email doesn't exist, so a failed login takes the same time either way.
+const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', BCRYPT_ROUNDS);
 
 async function registerUser({ email, password, role, anonymousName }) {
   // Defense in depth: even if a future caller skips the validator, admins can't self-register.
@@ -23,5 +25,34 @@ async function registerUser({ email, password, role, anonymousName }) {
 
   return userRepository.create({ email: normalizedEmail, passwordHash, role, anonymousName });
 }
+async function loginUser({ email, password }) {
+  const user = await userRepository.findByEmailForAuth(email.trim().toLowerCase());
 
-module.exports = { registerUser };
+  // Always run bcrypt, even if the user doesn't exist (same response time).
+  const passwordMatches = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
+
+  if (!user || !passwordMatches) {
+    throw AppError.unauthorized('Invalid email or password.');
+  }
+  if (!user.is_active) {
+    throw AppError.forbidden('This account has been deactivated.');
+  }
+
+  return { user_id: user.user_id, role: user.role, anonymous_name: user.anonymous_name };
+}
+
+async function getCurrentUser(userId) {
+  const user = await userRepository.findById(userId);
+  if (!user || !user.is_active) {
+    throw AppError.unauthorized();
+  }
+  return {
+    user_id: user.user_id,
+    email: user.email,
+    role: user.role,
+    anonymous_name: user.anonymous_name,
+    created_at: user.created_at,
+  };
+}
+
+module.exports = { registerUser, loginUser, getCurrentUser };

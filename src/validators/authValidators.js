@@ -37,5 +37,17 @@ function validateRegister(req) {
 
   return errors;
 }
+function validateLogin(req) {
+  const errors = [];
+  const { email, password } = req.body;
 
-module.exports = { validateRegister };
+  if (typeof email !== 'string' || email.trim() === '') {
+    errors.push({ field: 'email', message: 'Email is required.' });
+  }
+  if (typeof password !== 'string' || password === '') {
+    errors.push({ field: 'password', message: 'Password is required.' });
+  }
+
+  return errors;
+}
+module.exports = { validateRegister, validateLogin };
