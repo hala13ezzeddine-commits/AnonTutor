@@ -102,4 +102,11 @@ async function changeStatus(user, assignmentId, newStatus) {
   return getAssignment(user, assignmentId);
 }
 
-module.exports = { offerToTutor, getAssignment, listMyAssignments, changeStatus };
+module.exports = {
+  offerToTutor,
+  getAssignment,
+  listMyAssignments,
+  changeStatus,
+  loadAssignment,
+  roleInAssignment,
+};

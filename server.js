@@ -1,11 +1,13 @@
 require('dotenv').config();
+const { initSockets } = require('./src/sockets');
 const http = require('http');
 const app = require('./src/app');
 const { pool } = require('./src/config/db');
 const requestService = require('./src/services/requestService');
 const PORT = process.env.PORT || 3000;
 const server = http.createServer(app);
-
+const io = initSockets(server);
+app.set('io', io); // lets controllers broadcast (req.app.get('io'))
 async function start() {
   try {
     await pool.query('SELECT 1');

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AnonTutor chat test</title>
+  <style>
+    body { font-family: sans-serif; max-width: 700px; margin: 20px auto; padding: 0 16px; }
+    section { border: 1px solid #ccc; border-radius: 6px; padding: 10px; margin-bottom: 10px; }
+    #messages { height: 240px; overflow-y: auto; border: 1px solid #eee; padding: 6px; }
+    .mine { text-align: right; color: #0a7d4f; }
+    #typing { height: 18px; color: #888; font-size: 13px; }
+    #log { font-size: 12px; color: #666; height: 110px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <h1>AnonTutor chat test (development only)</h1>
+
+  <section>
+    <h3>1. Log in</h3>
+    <input id="email" placeholder="email">
+    <input id="password" type="password" placeholder="password">
+    <button id="loginBtn">Log in</button>
+    <span id="whoami"></span>
+  </section>
+
+  <section>
+    <h3>2. Join an assignment</h3>
+    <input id="assignmentId" placeholder="assignment id" size="12">
+    <button id="joinBtn">Join</button>
+    <span id="online"></span>
+  </section>
+
+  <section>
+    <h3>3. Chat</h3>
+    <div id="messages"></div>
+    <div id="typing"></div>
+    <input id="body" placeholder="type a message" size="50">
+    <button id="sendBtn">Send</button>
+  </section>
+
+  <section>
+    <h3>4. Live session</h3>
+    <button id="startBtn">Start session</button>
+    <button id="endBtn">End session</button>
+    <span id="sessionInfo">No session</span>
+  </section>
+
+  <section>
+    <h3>Log</h3>
+    <div id="log"></div>
+  </section>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const socket = io();
+    let me = null;
+    let assignmentId = null;
+    let timer = null;
+
+    function log(text) {
+      const line = document.createElement('div');
+      line.textContent = `${new Date().toLocaleTimeString()}  ${text}`;
+      $('log').prepend(line);
+    }
+
+    // textContent (never innerHTML) so a message like <script> is shown as text, not run.
+    function showMessage(m) {
+      const div = document.createElement('div');
+      div.textContent = `${m.sender_name}: ${m.body}`;
+      if (me && m.sender_role === me.role) div.className = 'mine';
+      $('messages').append(div);
+      $('messages').scrollTop = $('messages').scrollHeight;
+    }
+
+    function showSession(session) {
+      clearInterval(timer);
+      if (!session || session.status !== 'active') {
+        $('sessionInfo').textContent = 'No session';
+        return;
+      }
+      const started = new Date(session.started_at);
+      const tick = () => {
+        const s = Math.floor((Date.now() - started) / 1000);
+        $('sessionInfo').textContent = `Live: ${Math.floor(s / 60)}m ${s % 60}s`;
+      };
+      tick();
+      timer = setInterval(tick, 1000);
+    }
+
+    // (2) + (5): join the room, then reload history and session state over HTTP.
+    function joinAssignment() {
+      socket.emit('join-assignment', { assignmentId }, async (reply) => {
+        if (reply.error) return log(`Join failed: ${reply.error.message}`);
+        $('online').textContent = `Online: ${reply.data.online.join(', ')}`;
+
+        const history = await (await fetch(`/api/assignments/${assignmentId}/messages`)).json();
+        $('messages').replaceChildren();
+        (history.data || []).forEach(showMessage);
+
+        const active = await (await fetch(`/api/assignments/${assignmentId}/sessions/active`)).json();
+        showSession(active.data);
+        log(`Joined assignment ${assignmentId}`);
+      });
+    }
+
+    $('loginBtn').onclick = async () => {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: $('email').value, password: $('password').value }),
+      });
+      const json = await res.json();
+      if (json.error) return log(`Login failed: ${json.error.message}`);
+      me = json.data;
+      $('whoami').textContent = `Logged in as ${me.anonymous_name} (${me.role})`;
+      socket.disconnect().connect(); // reconnect so the handshake carries the new session cookie
+    };
+
+    $('joinBtn').onclick = () => {
+      assignmentId = Number($('assignmentId').value);
+      joinAssignment();
+    };
+
+    $('sendBtn').onclick = () => {
+      socket.emit('send-message', { assignmentId, body: $('body').value }, (reply) => {
+        if (reply.error) return log(`Send failed: ${reply.error.message}`);
+        $('body').value = '';
+      });
+    };
+
+    // Send "typing" once when you start, and "stopped" after 1.5 s without keys.
+    let typingTimeout = null;
+    $('body').oninput = () => {
+      if (!assignmentId) return;
+      if (!typingTimeout) socket.emit('typing', { assignmentId, isTyping: true });
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        socket.emit('typing', { assignmentId, isTyping: false });
+        typingTimeout = null;
+      }, 1500);
+    };
+
+    $('startBtn').onclick = () =>
+      socket.emit('start-session', { assignmentId }, (r) => r.error && log(`Start failed: ${r.error.message}`));
+    $('endBtn').onclick = () =>
+      socket.emit('end-session', { assignmentId }, (r) => r.error && log(`End failed: ${r.error.message}`));
+
+    socket.on('connect', () => {
+      log('Socket connected');
+      if (assignmentId) joinAssignment(); // (5) rejoin automatically after a reconnect
+    });
+    socket.on('connect_error', (err) => log(`Socket refused: ${err.message}`));
+    socket.on('disconnect', () => log('Socket disconnected'));
+    socket.on('new-message', showMessage);
+    socket.on('typing', (t) => {
+      $('typing').textContent = t.isTyping ? `${t.anonymous_name} is typing...` : '';
+    });
+    socket.on('presence', (p) => log(`${p.anonymous_name} is ${p.online ? 'online' : 'offline'}`));
+    socket.on('session-started', (s) => { log('Live session started'); showSession(s); });
+    socket.on('session-ended', () => { log('Live session ended'); showSession(null); });
+  </script>
+</body>
+</html>
