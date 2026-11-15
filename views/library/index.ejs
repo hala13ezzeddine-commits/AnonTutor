@@ -1,0 +1,128 @@
+<%- include('../partials/header') %>
+
+<!-- 1. Browse approved materials: university → course → materials -->
+<section class="card">
+  <h1>Study library</h1>
+  <p class="muted">Materials appear here only after a moderator approves them.</p>
+
+  <% if (universities.length === 0) { %>
+    <p>The library is empty: no universities have been added yet.</p>
+  <% } else { %>
+    <!-- A GET form: choosing changes the URL (?university_id=..&course_id=..), so results can be bookmarked. -->
+    <form method="get" action="/library" class="row">
+      <div>
+        <label for="university_id">University</label>
+        <select id="university_id" name="university_id" onchange="this.form.course_id.value=''; this.form.submit()">
+          <option value="">Choose…</option>
+          <% universities.forEach((u) => { %>
+            <option value="<%= u.university_id %>" <%= String(selectedUniversityId) === String(u.university_id) ? 'selected' : '' %>><%= u.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div>
+        <label for="course_id">Course</label>
+        <select id="course_id" name="course_id" onchange="this.form.submit()">
+          <option value=""><%= selectedUniversityId ? 'Choose…' : 'Choose a university first' %></option>
+          <% coursesOfUniversity.forEach((c) => { %>
+            <option value="<%= c.course_id %>" <%= selectedCourse && String(selectedCourse.course_id) === String(c.course_id) ? 'selected' : '' %>>
+              <%= c.course_code %>: <%= c.title %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <button type="submit">Show</button>
+    </form>
+  <% } %>
+
+  <% if (selectedCourse) { %>
+    <h2 style="margin-top:24px"><%= selectedCourse.course_code %>: <%= selectedCourse.title %>
+      <span class="muted" style="font-weight:normal">(<%= selectedCourse.university_name %>)</span></h2>
+    <% if (materials.length === 0) { %>
+      <p class="muted">No approved materials for this course yet.</p>
+    <% } else { %>
+      <table>
+        <thead><tr><th>Title</th><th>Shared by</th><th>Size</th><th>Published</th><th></th></tr></thead>
+        <tbody>
+          <% materials.forEach((m) => { %>
+            <tr>
+              <td>
+                <strong><%= m.title %></strong>
+                <% if (m.description) { %><br><span class="muted"><%= m.description %></span><% } %>
+              </td>
+              <td><%= m.uploader_name %></td>
+              <td><%= formatSize(m.size_bytes) %></td>
+              <td><%= formatDate(m.reviewed_at) %></td>
+              <td><a href="/api/materials/<%= m.material_id %>/download">Download</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  <% } %>
+</section>
+
+<% if (isStudent) { %>
+  <!-- 2. Upload (students) -->
+  <section class="card">
+    <h2>Share a study material</h2>
+    <% if (allCourses.length === 0) { %>
+      <p class="muted">No courses exist yet, so nothing can be uploaded.</p>
+    <% } else { %>
+      <p class="muted">PDF, PNG or JPEG, max 10 MB. It stays <strong>pending</strong> (visible only to you) until a moderator approves it.</p>
+      <form method="post" action="/library/materials" enctype="multipart/form-data">
+        <label for="up_course">Course</label>
+        <select id="up_course" name="course_id">
+          <option value="">Choose…</option>
+          <% universities.forEach((u) => { %>
+            <optgroup label="<%= u.name %>">
+              <% allCourses.filter((c) => String(c.university_id) === String(u.university_id)).forEach((c) => { %>
+                <option value="<%= c.course_id %>" <%= selectedCourse && String(selectedCourse.course_id) === String(c.course_id) ? 'selected' : '' %>>
+                  <%= c.course_code %>: <%= c.title %>
+                </option>
+              <% }) %>
+            </optgroup>
+          <% }) %>
+        </select>
+
+        <label for="up_title">Title</label>
+        <input id="up_title" name="title" maxlength="150" placeholder="e.g. Midterm summary notes">
+
+        <label for="up_description">Description <span class="muted">(optional)</span></label>
+        <textarea id="up_description" name="description" maxlength="2000"></textarea>
+
+        <label for="up_file">File</label>
+        <input id="up_file" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg">
+
+        <button type="submit">Upload for review</button>
+      </form>
+    <% } %>
+  </section>
+
+  <!-- 3. My uploads with their review status -->
+  <section class="card" id="my-uploads">
+    <h2>My uploads</h2>
+    <% if (myUploads.length === 0) { %>
+      <p class="muted">You haven't shared anything yet.</p>
+    <% } else { %>
+      <table>
+        <thead><tr><th>Title</th><th>Course</th><th>Status</th><th>Uploaded</th><th></th></tr></thead>
+        <tbody>
+          <% myUploads.forEach((m) => { %>
+            <tr>
+              <td><%= m.title %></td>
+              <td><%= m.course_code %> <span class="muted">(<%= m.university_name %>)</span></td>
+              <td>
+                <span class="badge badge-<%= m.status %>"><%= m.status %></span>
+                <% if (m.review_note) { %><br><span class="muted" style="font-size:0.85rem">Note: <%= m.review_note %></span><% } %>
+              </td>
+              <td><%= formatDate(m.created_at) %></td>
+              <td><a href="/api/materials/<%= m.material_id %>/download">Download</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </section>
+<% } %>
+
+<%- include('../partials/footer') %>

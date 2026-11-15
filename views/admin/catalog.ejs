@@ -1,0 +1,81 @@
+<%- include('../partials/header') %>
+
+<h1>Catalog</h1>
+
+<!-- 1. Universities -->
+<section class="card">
+  <h2>Universities</h2>
+  <% if (universities.length === 0) { %>
+    <p class="muted">None yet.</p>
+  <% } else { %>
+    <p><% universities.forEach((u, i) => { %><%= i > 0 ? ' · ' : '' %><%= u.name %><% }) %></p>
+  <% } %>
+  <form method="post" action="/admin/universities" class="row">
+    <div>
+      <label for="uni_name">New university</label>
+      <input id="uni_name" name="name" maxlength="150" placeholder="e.g. LAU">
+    </div>
+    <button type="submit">Add university</button>
+  </form>
+</section>
+
+<!-- 2. Courses -->
+<section class="card">
+  <h2>Courses</h2>
+  <% if (courses.length === 0) { %>
+    <p class="muted">None yet.</p>
+  <% } else { %>
+    <table>
+      <thead><tr><th>University</th><th>Code</th><th>Title</th></tr></thead>
+      <tbody>
+        <% courses.forEach((c) => { %>
+          <tr><td><%= c.university_name %></td><td><strong><%= c.course_code %></strong></td><td><%= c.title %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+
+  <% if (universities.length > 0) { %>
+    <form method="post" action="/admin/courses" class="row" style="margin-top:12px">
+      <div>
+        <label for="course_uni">University</label>
+        <select id="course_uni" name="university_id">
+          <% universities.forEach((u) => { %>
+            <option value="<%= u.university_id %>"><%= u.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div>
+        <label for="course_code">Code</label>
+        <input id="course_code" name="course_code" maxlength="20" placeholder="e.g. CSIS 228">
+      </div>
+      <div>
+        <label for="course_title">Title</label>
+        <input id="course_title" name="title" maxlength="150" placeholder="e.g. Web Programming">
+      </div>
+      <button type="submit">Add course</button>
+    </form>
+    <p class="muted" style="font-size:0.9rem">Codes are normalized: "csis 228" is saved as "CSIS228".</p>
+  <% } else { %>
+    <p class="muted">Add a university first.</p>
+  <% } %>
+</section>
+
+<!-- 3. Subjects (used by help requests and tutor profiles) -->
+<section class="card">
+  <h2>Subjects</h2>
+  <% if (subjects.length === 0) { %>
+    <p class="muted">None yet. Students can't create requests until at least one subject exists.</p>
+  <% } else { %>
+    <p><% subjects.forEach((s, i) => { %><%= i > 0 ? ' · ' : '' %><%= s.name %><% }) %></p>
+  <% } %>
+  <form method="post" action="/admin/subjects" class="row">
+    <div>
+      <label for="subject_name">New subject</label>
+      <input id="subject_name" name="name" maxlength="100" placeholder="e.g. Calculus">
+    </div>
+    <button type="submit">Add subject</button>
+  </form>
+</section>
+
+<%- include('../partials/footer') %>

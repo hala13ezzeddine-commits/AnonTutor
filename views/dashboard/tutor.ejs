@@ -1,0 +1,97 @@
+<%- include('../partials/header') %>
+
+<% if (!profile) { %>
+  <div class="flash flash-error">
+    You don't have a tutor profile yet, so students can't find you.
+    <a href="/tutor/profile">Create your profile</a> with your rate, availability and subjects.
+  </div>
+<% } else if (profile.subjects.length === 0) { %>
+  <div class="flash flash-error">
+    Your profile has no subjects, so you won't appear in any matches.
+    <a href="/tutor/profile">Add the subjects you teach</a>.
+  </div>
+<% } %>
+
+<!-- 1. New offers: accept or decline right here -->
+<section class="card">
+  <h1>New offers</h1>
+  <% if (offers.length === 0) { %>
+    <p class="muted">No pending offers. When a student picks you from their matches, the offer appears here.</p>
+  <% } else { %>
+    <table>
+      <thead><tr><th>Subject</th><th>Request</th><th>Mode</th><th>Deadline</th><th>Budget</th><th></th></tr></thead>
+      <tbody>
+        <% offers.forEach((a) => { %>
+          <tr>
+            <td><strong><%= a.subject_name %></strong></td>
+            <td>
+              <%= a.description.length > 90 ? a.description.slice(0, 90) + '…' : a.description %>
+              <br><a href="/requests/<%= a.request_id %>">View details and files</a>
+            </td>
+            <td><%= a.help_mode %></td>
+            <td><%= formatDate(a.deadline) %></td>
+            <td><%= formatMoney(a.budget) %></td>
+            <td style="white-space:nowrap">
+              <form method="post" action="/assignments/<%= a.assignment_id %>/status" class="inline">
+                <input type="hidden" name="status" value="accepted">
+                <button type="submit">Accept</button>
+              </form>
+              <form method="post" action="/assignments/<%= a.assignment_id %>/status" class="inline">
+                <input type="hidden" name="status" value="declined">
+                <button type="submit" class="secondary">Decline</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<!-- 2. Current jobs -->
+<section class="card">
+  <h2>Current jobs</h2>
+  <% if (jobs.length === 0) { %>
+    <p class="muted">Jobs you accept appear here.</p>
+  <% } else { %>
+    <table>
+      <thead><tr><th>Subject</th><th>Mode</th><th>Deadline</th><th>Budget</th><th></th></tr></thead>
+      <tbody>
+        <% jobs.forEach((a) => { %>
+          <tr>
+            <td><%= a.subject_name %></td>
+            <td><%= a.help_mode %></td>
+            <td><%= formatDate(a.deadline) %></td>
+            <td><%= formatMoney(a.budget) %></td>
+            <td>
+              <a href="/requests/<%= a.request_id %>">Details</a> ·
+              <a href="/assignments/<%= a.assignment_id %>/chat">Open chat</a>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<!-- 3. History -->
+<% if (history.length > 0) { %>
+  <section class="card">
+    <h2>History</h2>
+    <table>
+      <thead><tr><th>Subject</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+      <tbody>
+        <% history.forEach((a) => { %>
+          <tr>
+            <td><%= a.subject_name %></td>
+            <td><span class="badge badge-<%= a.status %>"><%= a.status %></span></td>
+            <td><%= formatDate(a.responded_at || a.assigned_at) %></td>
+            <td><% if (a.status === 'completed') { %><a href="/assignments/<%= a.assignment_id %>/chat">Chat history</a><% } %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </section>
+<% } %>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,61 @@
+<%- include('../partials/header') %>
+
+<section class="card">
+  <div class="title-row">
+    <h1><%= assignment.subject_name %></h1>
+    <a href="/requests/<%= assignment.request_id %>">Request details</a>
+  </div>
+  <p class="muted" style="margin-bottom:12px">
+    <% if (myRole === 'student') { %>
+      Chat with your tutor <strong><%= assignment.tutor_name %></strong>
+    <% } else { %>
+      Chat with your student
+    <% } %>
+    · <%= assignment.help_mode === 'live' ? 'Live help' : 'Async help' %>
+    · Deadline <%= formatDate(assignment.deadline) %>
+    · <span class="dot" id="connDot"></span><span id="connStatus">Connecting…</span>
+    · <span id="online"></span>
+  </p>
+
+  <!-- Data for public/js/chat.js. Only plain values, all escaped by <%= %>. -->
+  <div id="chat"
+       data-assignment-id="<%= assignment.assignment_id %>"
+       data-my-role="<%= myRole %>"
+       data-live="<%= assignment.help_mode === 'live' %>"
+       data-closed="<%= isClosed %>">
+
+    <% if (assignment.help_mode === 'live' && !isClosed) { %>
+      <div class="live-bar <%= session ? 'active' : '' %>" id="liveBar">
+        <strong id="sessionInfo"><%= session ? 'Live session running' : 'No live session' %></strong>
+        <span id="sessionTimer" data-started-at="<%= session ? new Date(session.started_at).toISOString() : '' %>"></span>
+        <button type="button" id="startBtn" <%= session ? 'hidden' : '' %>>Start session</button>
+        <button type="button" id="endBtn" class="danger" <%= session ? '' : 'hidden' %>>End session</button>
+      </div>
+    <% } %>
+
+    <!-- History rendered by the server; chat.js reloads it after every (re)connect. -->
+    <div class="chat-box" id="messages">
+      <% if (messages.length === 0) { %>
+        <p class="muted" id="emptyNote">No messages yet. Say hello!</p>
+      <% } %>
+      <% messages.forEach((m) => { %>
+        <div class="msg <%= m.sender_role === myRole ? 'mine' : '' %>"><span class="meta"><%= m.sender_name %> · <%= formatDate(m.sent_at) %></span><%= m.body %></div>
+      <% }) %>
+    </div>
+    <div class="typing" id="typing"></div>
+
+    <% if (isClosed) { %>
+      <p class="muted">This job is <strong><%= assignment.status %></strong>. The chat is read-only.</p>
+    <% } else { %>
+      <form class="chat-form" id="chatForm">
+        <textarea id="body" maxlength="4000" placeholder="Write a message… (Enter to send, Shift+Enter for a new line)"></textarea>
+        <button type="submit">Send</button>
+      </form>
+    <% } %>
+    <p class="field-error" id="chatError"></p>
+  </div>
+</section>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/chat.js"></script>
+<%- include('../partials/footer') %>

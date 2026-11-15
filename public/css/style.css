@@ -100,3 +100,36 @@ th { color: var(--muted); font-weight: 600; font-size: 0.9rem; }
 .stat strong { display: block; font-size: 1.8rem; }
 
 .footer { text-align: center; color: var(--muted); padding: 24px; font-size: 0.9rem; }
+
+/* ---------- Added in 14C-14F ---------- */
+
+/* Make the HTML "hidden" attribute always win (our button styles would otherwise show hidden buttons) */
+[hidden] { display: none !important; }
+
+/* Row of small inline controls (e.g. a select + a button) */
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.row > * { flex: 1 1 160px; }
+.row > button, .row > .button { flex: 0 0 auto; }
+
+/* Compact buttons inside tables */
+td button, td .button { margin-top: 0; padding: 4px 10px; font-size: 0.9rem; }
+td input, td select { padding: 4px 8px; }
+
+/* Header line with a title on the left and actions on the right */
+.title-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.title-row h1, .title-row h2 { margin: 0; }
+
+/* Chat page */
+.chat-box { height: 380px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #fbfcfe; }
+.msg { max-width: 75%; margin: 6px 0; padding: 8px 12px; border-radius: 12px; background: #eef1f6; white-space: pre-wrap; word-wrap: break-word; }
+.msg.mine { margin-left: auto; background: #e3ebff; }
+.msg .meta { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 2px; }
+.chat-form { display: flex; gap: 8px; margin-top: 10px; }
+.chat-form textarea { min-height: 44px; height: 44px; resize: vertical; }
+.chat-form button { margin-top: 0; }
+.typing { height: 20px; font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+.live-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: #fff9db; margin-bottom: 12px; }
+.live-bar.active { background: #ebfbee; }
+.live-bar button { margin-top: 0; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #adb5bd; margin-right: 4px; }
+.dot.on { background: var(--success); }

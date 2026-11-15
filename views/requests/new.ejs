@@ -1,0 +1,42 @@
+<%- include('../partials/header') %>
+<section class="card narrow" style="max-width:600px">
+  <h1>New help request</h1>
+
+  <% if (errors.form) { %><div class="flash flash-error"><%= errors.form %></div><% } %>
+
+  <form method="post" action="/requests" novalidate>
+    <label for="subject_id">Subject</label>
+    <select id="subject_id" name="subject_id">
+      <option value="">Choose a subject…</option>
+      <% subjects.forEach((s) => { %>
+        <option value="<%= s.subject_id %>" <%= String(values.subject_id) === String(s.subject_id) ? 'selected' : '' %>>
+          <%= s.name %>
+        </option>
+      <% }) %>
+    </select>
+    <%- include('../partials/fieldError', { field: 'subject_id' }) %>
+
+    <label for="description">What do you need help with?</label>
+    <textarea id="description" name="description"
+              placeholder="Explain the problem, what you tried, and what you need."><%= values.description || '' %></textarea>
+    <%- include('../partials/fieldError', { field: 'description' }) %>
+
+    <label for="deadline">Deadline</label>
+    <input id="deadline" type="datetime-local" name="deadline" min="<%= minDeadline %>" value="<%= values.deadline || '' %>">
+    <%- include('../partials/fieldError', { field: 'deadline' }) %>
+
+    <label for="budget">Budget (USD)</label>
+    <input id="budget" type="number" name="budget" min="0.01" step="0.01" value="<%= values.budget || '' %>">
+    <%- include('../partials/fieldError', { field: 'budget' }) %>
+
+    <label for="help_mode">Mode</label>
+    <select id="help_mode" name="help_mode">
+      <option value="async" <%= values.help_mode === 'async' ? 'selected' : '' %>>Async: the tutor answers in chat before the deadline</option>
+      <option value="live" <%= values.help_mode === 'live' ? 'selected' : '' %>>Live: a real-time session with the tutor</option>
+    </select>
+    <%- include('../partials/fieldError', { field: 'help_mode' }) %>
+
+    <button type="submit">Create request</button>
+  </form>
+</section>
+<%- include('../partials/footer') %>

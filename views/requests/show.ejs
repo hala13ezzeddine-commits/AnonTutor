@@ -1,0 +1,134 @@
+<%- include('../partials/header') %>
+
+<!-- 1. Details -->
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px">
+    <h1 style="margin:0"><%= request.subject_name %> <span class="badge badge-<%= request.status %>"><%= request.status %></span></h1>
+    <% if (isOwner && request.status === 'open') { %>
+      <form method="post" action="/requests/<%= request.request_id %>/cancel" class="inline"
+            onsubmit="return confirm('Cancel this request? This cannot be undone.')">
+        <button type="submit" class="danger" style="margin:0">Cancel request</button>
+      </form>
+    <% } %>
+  </div>
+  <p class="muted">
+    <%= request.help_mode === 'live' ? 'Live session' : 'Async help' %> ·
+    Deadline: <%= formatDate(request.deadline) %> ·
+    Budget: <%= formatMoney(request.budget) %>
+  </p>
+  <p style="white-space:pre-wrap"><%= request.description %></p>
+</section>
+
+<!-- 2. Files -->
+<section class="card">
+  <h2>Files</h2>
+  <% if (request.files.length === 0) { %>
+    <p class="muted">No files attached.</p>
+  <% } else { %>
+    <ul>
+      <% request.files.forEach((f) => { %>
+        <li>
+          <a href="/api/requests/<%= request.request_id %>/files/<%= f.file_id %>"><%= f.file_name %></a>
+          <span class="muted">(<%= formatSize(f.size_bytes) %>)</span>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+
+  <% if (isOwner && request.status === 'open') { %>
+    <form method="post" action="/requests/<%= request.request_id %>/files" enctype="multipart/form-data">
+      <label for="files">Attach files <span class="muted">(PDF, PNG, JPEG · max 10 MB each · max 5 per request)</span></label>
+      <input id="files" type="file" name="files" multiple accept=".pdf,.png,.jpg,.jpeg">
+      <button type="submit">Upload</button>
+    </form>
+  <% } %>
+</section>
+
+<!-- 3. Tutor / offer -->
+<section class="card">
+  <h2>Tutor</h2>
+
+  <% if (active) { %>
+    <p>
+      <strong><%= active.tutor_name %></strong>
+      <span class="badge badge-<%= active.status %>"><%= active.status %></span>
+    </p>
+
+    <% if (active.status === 'offered' && isOwner) { %>
+      <p class="muted">Waiting for the tutor to accept or decline.</p>
+      <form method="post" action="/assignments/<%= active.assignment_id %>/status" class="inline">
+        <input type="hidden" name="status" value="cancelled">
+        <input type="hidden" name="request_id" value="<%= request.request_id %>">
+        <button type="submit" class="secondary">Withdraw offer</button>
+      </form>
+    <% } %>
+
+    <% if (active.status === 'offered' && currentUser.role === 'tutor') { %>
+      <p class="muted">This student offered you this request.</p>
+      <form method="post" action="/assignments/<%= active.assignment_id %>/status" class="inline">
+        <input type="hidden" name="status" value="accepted">
+        <button type="submit">Accept</button>
+      </form>
+      <form method="post" action="/assignments/<%= active.assignment_id %>/status" class="inline">
+        <input type="hidden" name="status" value="declined">
+        <button type="submit" class="secondary">Decline</button>
+      </form>
+    <% } %>
+
+    <% if (active.status === 'accepted') { %>
+      <a class="button" href="/assignments/<%= active.assignment_id %>/chat">Open chat</a>
+      <% if (isOwner) { %>
+        <form method="post" action="/assignments/<%= active.assignment_id %>/status" class="inline"
+              onsubmit="return confirm('Mark this job as completed? The chat will close.')">
+          <input type="hidden" name="status" value="completed">
+          <input type="hidden" name="request_id" value="<%= request.request_id %>">
+          <button type="submit" class="secondary">Mark as completed</button>
+        </form>
+      <% } %>
+    <% } %>
+
+  <% } else if (isOwner && request.status === 'open') { %>
+    <p class="muted">Ranked by skill (50%), availability (30%) and price fit (20%).</p>
+    <% if (matches.length === 0) { %>
+      <p>No eligible tutors right now. Try a later deadline or check back soon.</p>
+    <% } else { %>
+      <table>
+        <thead>
+          <tr><th>Tutor</th><th>Skill</th><th>Rate / hour</th><th>Score</th><th>Why</th><th></th></tr>
+        </thead>
+        <tbody>
+          <% matches.forEach((m, i) => { %>
+            <tr>
+              <td><%= i + 1 %>. <strong><%= m.anonymous_name %></strong></td>
+              <td><%= m.skill_level %>/5</td>
+              <td><%= formatMoney(m.hourly_rate) %></td>
+              <td><strong><%= m.score %></strong></td>
+              <td class="muted" style="font-size:0.85rem">
+                skill <%= m.breakdown.skill %> · availability <%= m.breakdown.availability %> · price <%= m.breakdown.price_fit %>
+              </td>
+              <td>
+                <form method="post" action="/requests/<%= request.request_id %>/offer" class="inline">
+                  <input type="hidden" name="tutor_id" value="<%= m.tutor_id %>">
+                  <button type="submit" style="margin:0">Offer</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  <% } else { %>
+    <p class="muted">No tutor assigned.</p>
+  <% } %>
+
+  <% if (pastOffers.length > 0) { %>
+    <h3>Previous offers</h3>
+    <ul class="muted">
+      <% pastOffers.forEach((a) => { %>
+        <li><%= a.tutor_name %>: <%= a.status %> (<%= formatDate(a.responded_at) %>)</li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

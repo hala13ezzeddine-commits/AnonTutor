@@ -1,0 +1,100 @@
+<%- include('../partials/header') %>
+
+<!-- 1. Profile: bio, qualifications, rate, weekly availability -->
+<section class="card">
+  <h1>My tutor profile</h1>
+  <p class="muted">
+    Students only ever see your pseudonym (<strong><%= currentUser.anonymous_name %></strong>), never your email.
+    Your rate and availability are used by the matching formula.
+  </p>
+
+  <form method="post" action="/tutor/profile" novalidate>
+    <label for="bio">About you</label>
+    <textarea id="bio" name="bio" placeholder="What you study, how you like to teach…"><%= values.bio || '' %></textarea>
+    <%- include('../partials/fieldError', { field: 'bio' }) %>
+
+    <label for="qualification_summary">Qualifications</label>
+    <input id="qualification_summary" name="qualification_summary"
+           placeholder="e.g. A in Calculus I and II" value="<%= values.qualification_summary || '' %>">
+    <%- include('../partials/fieldError', { field: 'qualification_summary' }) %>
+
+    <label for="hourly_rate">Hourly rate (USD)</label>
+    <input id="hourly_rate" type="number" name="hourly_rate" min="0.01" max="1000" step="0.01"
+           value="<%= values.hourly_rate || '' %>">
+    <%- include('../partials/fieldError', { field: 'hourly_rate' }) %>
+
+    <h2 style="margin-top:24px">Weekly availability</h2>
+    <p class="muted">For each day, list time ranges separated by commas, e.g. <code>09:00-11:00, 18:00-21:00</code>. Leave empty if you're not available.</p>
+    <%- include('../partials/fieldError', { field: 'availability' }) %>
+    <table>
+      <tbody>
+        <% days.forEach(([key, label]) => { %>
+          <tr>
+            <td style="width:140px"><label for="avail_<%= key %>" style="margin:0"><%= label %></label></td>
+            <td><input id="avail_<%= key %>" name="avail_<%= key %>" placeholder="e.g. 18:00-21:00"
+                       value="<%= values['avail_' + key] || '' %>"></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+
+    <button type="submit"><%= profile ? 'Save profile' : 'Create profile' %></button>
+  </form>
+</section>
+
+<!-- 2. Subjects with skill level -->
+<section class="card">
+  <h2>Subjects I teach</h2>
+
+  <% if (!profile) { %>
+    <p class="muted">Save your profile first, then add subjects.</p>
+  <% } else { %>
+    <% if (profile.subjects.length === 0) { %>
+      <p class="muted">No subjects yet. Add at least one to appear in students' matches.</p>
+    <% } else { %>
+      <table>
+        <thead><tr><th>Subject</th><th>Skill level</th><th></th></tr></thead>
+        <tbody>
+          <% profile.subjects.forEach((s) => { %>
+            <tr>
+              <td><%= s.name %></td>
+              <td><%= s.skill_level %>/5</td>
+              <td>
+                <form method="post" action="/tutor/subjects/<%= s.subject_id %>/remove" class="inline"
+                      onsubmit="return confirm('Stop teaching this subject?')">
+                  <button type="submit" class="secondary">Remove</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+
+    <form method="post" action="/tutor/subjects" class="row" style="margin-top:12px">
+      <div>
+        <label for="subject_id">Subject</label>
+        <select id="subject_id" name="subject_id">
+          <option value="">Choose…</option>
+          <% subjects.forEach((s) => { %>
+            <option value="<%= s.subject_id %>"><%= s.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div>
+        <label for="skill_level">Skill level</label>
+        <select id="skill_level" name="skill_level">
+          <option value="1">1: Beginner</option>
+          <option value="2">2</option>
+          <option value="3" selected>3: Good</option>
+          <option value="4">4</option>
+          <option value="5">5: Expert</option>
+        </select>
+      </div>
+      <button type="submit">Add / update subject</button>
+    </form>
+    <p class="muted" style="font-size:0.9rem">Adding a subject you already teach updates its skill level.</p>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

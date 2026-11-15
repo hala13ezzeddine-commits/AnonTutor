@@ -1,0 +1,57 @@
+<%- include('../partials/header') %>
+
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px">
+    <h1 style="margin:0">My requests</h1>
+    <a class="button" style="margin:0" href="/requests/new">+ New request</a>
+  </div>
+
+  <% if (requests.length === 0) { %>
+    <p class="muted">You have no requests yet. Create one to get matched with a tutor.</p>
+  <% } else { %>
+    <table>
+      <thead>
+        <tr><th>Subject</th><th>Mode</th><th>Deadline</th><th>Budget</th><th>Files</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        <% requests.forEach((r) => { %>
+          <tr>
+            <td><%= r.subject_name %></td>
+            <td><%= r.help_mode %></td>
+            <td><%= formatDate(r.deadline) %></td>
+            <td><%= formatMoney(r.budget) %></td>
+            <td><%= r.file_count %></td>
+            <td><span class="badge badge-<%= r.status %>"><%= r.status %></span></td>
+            <td><a href="/requests/<%= r.request_id %>">Open</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2>Active jobs</h2>
+  <% if (activeJobs.length === 0) { %>
+    <p class="muted">When a tutor accepts one of your requests, it appears here.</p>
+  <% } else { %>
+    <table>
+      <thead><tr><th>Subject</th><th>Tutor</th><th>Mode</th><th></th></tr></thead>
+      <tbody>
+        <% activeJobs.forEach((a) => { %>
+          <tr>
+            <td><%= a.subject_name %></td>
+            <td><%= a.tutor_name %></td>
+            <td><%= a.help_mode %></td>
+            <td>
+              <a href="/requests/<%= a.request_id %>">Details</a> ·
+              <a href="/assignments/<%= a.assignment_id %>/chat">Chat</a>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

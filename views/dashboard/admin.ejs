@@ -1,0 +1,85 @@
+<%- include('../partials/header') %>
+
+<!-- 1. Platform statistics -->
+<section class="card">
+  <h1>Admin dashboard</h1>
+  <div class="grid">
+    <div class="card stat"><strong><%= stats.active_users_by_role.student || 0 %></strong>active students</div>
+    <div class="card stat"><strong><%= stats.active_users_by_role.tutor || 0 %></strong>active tutors</div>
+    <div class="card stat"><strong><%= stats.requests_by_status.open || 0 %></strong>open requests</div>
+    <div class="card stat"><strong><%= stats.requests_by_status.assigned || 0 %></strong>assigned requests</div>
+    <div class="card stat"><strong><%= stats.requests_by_status.completed || 0 %></strong>completed requests</div>
+    <div class="card stat"><strong><%= stats.pending_materials %></strong>materials to review</div>
+    <div class="card stat"><strong><%= stats.active_live_sessions %></strong>live sessions now</div>
+    <div class="card stat"><strong><%= stats.messages_last_24h %></strong>messages (24 h)</div>
+  </div>
+  <p class="muted" style="margin-bottom:0">
+    Manage <a href="/admin/users">users</a> · Manage the <a href="/admin/catalog">catalog</a> (universities, courses, subjects)
+  </p>
+</section>
+
+<!-- 2. Material review queue -->
+<section class="card">
+  <h2>Review queue</h2>
+  <% if (pendingMaterials.length === 0) { %>
+    <p class="muted">Nothing to review. 🎉</p>
+  <% } else { %>
+    <table>
+      <thead><tr><th>Material</th><th>Course</th><th>Uploaded by</th><th>Decision</th></tr></thead>
+      <tbody>
+        <% pendingMaterials.forEach((m) => { %>
+          <tr>
+            <td>
+              <strong><%= m.title %></strong>
+              <% if (m.description) { %><br><span class="muted"><%= m.description %></span><% } %>
+              <br><a href="/api/materials/<%= m.material_id %>/download">Open file</a>
+              <span class="muted">(<%= formatSize(m.size_bytes) %>)</span>
+            </td>
+            <td><%= m.course_code %><br><span class="muted"><%= m.university_name %></span></td>
+            <td><%= m.uploader_name %><br><span class="muted"><%= formatDate(m.created_at) %></span></td>
+            <td>
+              <form method="post" action="/admin/materials/<%= m.material_id %>/review">
+                <input type="hidden" name="status" value="approved">
+                <button type="submit">Approve</button>
+              </form>
+              <form method="post" action="/admin/materials/<%= m.material_id %>/review" style="margin-top:8px">
+                <input type="hidden" name="status" value="rejected">
+                <input name="note" maxlength="500" placeholder="Reason (required to reject)">
+                <button type="submit" class="danger" style="margin-top:4px">Reject</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<!-- 3. Recent admin actions (append-only audit log) -->
+<section class="card">
+  <h2>Recent admin actions</h2>
+  <% if (auditLog.length === 0) { %>
+    <p class="muted">No admin actions recorded yet.</p>
+  <% } else { %>
+    <table>
+      <thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+      <tbody>
+        <% auditLog.forEach((a) => { %>
+          <tr>
+            <td style="white-space:nowrap"><%= formatDate(a.created_at) %></td>
+            <td><%= a.admin_name %></td>
+            <td><code><%= a.action %></code></td>
+            <td><%= a.entity_type %> #<%= a.entity_id %></td>
+            <td class="muted" style="font-size:0.85rem">
+              <% Object.entries(a.details || {}).filter(([, v]) => v !== null).forEach(([k, v]) => { %>
+                <%= k %>: <%= typeof v === 'object' ? JSON.stringify(v) : v %><br>
+              <% }) %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

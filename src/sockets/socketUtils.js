@@ -9,8 +9,6 @@ function toSocketError(err) {
   return { code: 'INTERNAL_ERROR', message: 'Something went wrong.' };
 }
 
-// Wraps a socket event handler (the socket version of asyncHandler + errorHandler):
-// reloads the user, runs the handler, and answers through the acknowledgement callback.
 function handleEvent(socket, handler) {
   return async (payload, ack) => {
     const reply = typeof ack === 'function' ? ack : () => {};
@@ -32,7 +30,6 @@ function parseAssignmentId(payload) {
   return id;
 }
 
-// Allows at most `max` calls per `windowMs`. Create one per socket.
 function createRateLimiter(max, windowMs) {
   const times = [];
   return () => {
@@ -46,3 +43,13 @@ function createRateLimiter(max, windowMs) {
 }
 
 module.exports = { roomName, handleEvent, parseAssignmentId, createRateLimiter };
+
+// Close every open socket of one user (used when an admin deactivates them).
+async function disconnectUser(io, userId) {
+  const sockets = await io.fetchSockets();
+  sockets
+    .filter((s) => String(s.data.user.user_id) === String(userId))
+    .forEach((s) => s.disconnect(true));
+}
+
+module.exports.disconnectUser = disconnectUser;

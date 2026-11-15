@@ -13,13 +13,14 @@ const assignmentRoutes = require('./routes/assignmentRoutes');
 const libraryRoutes = require('./routes/libraryRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const pageRoutes = require('./routes/pageRoutes');
+const viewHelpers = require('./utils/viewHelpers');
 
 const app = express();
 
 // View engine (EJS)
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
-
+Object.assign(app.locals, viewHelpers);
 // Body parsers
 
 app.use(express.json());
