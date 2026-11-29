@@ -3,6 +3,7 @@ const requestRepository = require('../repositories/requestRepository');
 const requestFileRepository = require('../repositories/requestFileRepository');
 const subjectRepository = require('../repositories/subjectRepository');
 const AppError = require('../utils/AppError');
+const moderationService = require('./moderationService');
 const { matchesSignature, deleteFiles } = require('../utils/fileUtils');
 const { UPLOAD_DIR, MAX_FILES_PER_REQUEST } = require('../config/upload');
 const { withTransaction } = require('../config/db');
@@ -40,6 +41,9 @@ async function loadVisibleRequest(user, requestId) {
 async function createHelpRequest(studentId, { subjectId, description, deadline, budget, helpMode }) {
   const subject = await subjectRepository.findById(subjectId);
   if (!subject) throw AppError.notFound('Subject not found.');
+
+  // Tutors will read the description: keep it anonymous and appropriate.
+  await moderationService.assertAllowed(description, { where: 'your description' });
 
   const requestId = await requestRepository.create({
     studentId,

@@ -225,8 +225,8 @@ CREATE TABLE study_materials (
               CHECK (status IN ('pending', 'approved', 'rejected')),
   created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
   reviewed_at TIMESTAMPTZ,
+  review_note TEXT     CHECK (review_note IS NULL OR char_length(review_note) <= 500),
   CHECK (status = 'pending' OR (reviewer_id IS NOT NULL AND reviewed_at IS NOT NULL))
-    review_note TEXT     CHECK (review_note IS NULL OR char_length(review_note) <= 500),
 );
 -- ---------- SESSIONS (used by connect-pg-simple / express-session) ----------
 CREATE TABLE "session" (

@@ -1,6 +1,7 @@
 const assignmentService = require('./assignmentService');
 const messageRepository = require('../repositories/messageRepository');
 const AppError = require('../utils/AppError');
+const moderationService = require('./moderationService');
 const { checkMessageBody } = require('../validators/messageValidators');
 
 const CHAT_STATUSES = ['accepted', 'completed']; // chat exists once the tutor accepts
@@ -26,6 +27,9 @@ async function sendMessage(user, assignmentId, body) {
   if (assignment.status !== 'accepted') {
     throw AppError.forbidden('This chat is closed.');
   }
+
+  // Contact details and harmful content are blocked BEFORE saving, so nobody ever sees them.
+  await moderationService.assertAllowed(body, { where: 'your message' });
 
   return messageRepository.create({ assignmentId, senderId: user.user_id, body: body.trim() });
 }

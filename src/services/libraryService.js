@@ -2,6 +2,7 @@ const universityRepository = require('../repositories/universityRepository');
 const courseRepository = require('../repositories/courseRepository');
 const materialRepository = require('../repositories/materialRepository');
 const AppError = require('../utils/AppError');
+const moderationService = require('./moderationService');
 const { matchesSignature } = require('../utils/fileUtils');
 const path = require('path');
 const { MATERIAL_UPLOAD_DIR } = require('../config/upload');
@@ -45,6 +46,11 @@ async function submitMaterial(user, { courseId, title, description, file }) {
   if (!(await matchesSignature(file.path, file.mimeType))) {
     throw AppError.badRequest(`"${file.originalName}" is not a valid ${file.mimeType} file.`);
   }
+
+  // Title and description become public once approved: one check for both.
+  await moderationService.assertAllowed([title, description].filter(Boolean).join('\n'), {
+    where: 'the title or description',
+  });
 
   const materialId = await materialRepository.create({
     courseId,
