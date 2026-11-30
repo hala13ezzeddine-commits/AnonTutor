@@ -7,6 +7,8 @@ async function create(req, res) {
     deadline: req.body.deadline,
     budget: req.body.budget,
     helpMode: req.body.help_mode,
+    liveStart: req.body.session_start,
+    liveEnd: req.body.session_end,
   });
   res.status(201).json({ data: request });
 }

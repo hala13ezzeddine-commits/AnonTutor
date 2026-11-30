@@ -2,6 +2,15 @@ const AppError = require('../utils/AppError');
 const authService = require('../services/authService');
 
 const roomName = (assignmentId) => `assignment:${assignmentId}`;
+// Every connection also joins its user's own room, so notifications reach the user on ANY page.
+const userRoom = (userId) => `user:${userId}`;
+
+// Sends a saved message to the chat room (open chats) and to both participants' user rooms
+// (header badge + chat panel). Used by the socket handler and the REST controller.
+function broadcastMessage(io, { message, recipientIds }) {
+  io.to(roomName(message.assignment_id)).emit('new-message', message);
+  io.to(recipientIds.map(userRoom)).emit('chat-notify', message);
+}
 
 function toSocketError(err) {
   if (err instanceof AppError) return { code: err.code, message: err.message };
@@ -42,7 +51,7 @@ function createRateLimiter(max, windowMs) {
   };
 }
 
-module.exports = { roomName, handleEvent, parseAssignmentId, createRateLimiter };
+module.exports = { roomName, userRoom, broadcastMessage, handleEvent, parseAssignmentId, createRateLimiter };
 
 // Close every open socket of one user (used when an admin deactivates them).
 async function disconnectUser(io, userId) {

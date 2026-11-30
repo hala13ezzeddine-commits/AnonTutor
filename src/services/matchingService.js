@@ -12,12 +12,16 @@ async function findMatchingTutors(user, requestId, now = new Date()) {
   const candidates = await matchingRepository.findCandidateTutors({
     subjectId: request.subject_id,
     requestId,
+    liveStart: request.live_start,
+    liveEnd: request.live_end,
   });
 
   const requestInfo = {
     helpMode: request.help_mode,
     budget: Number(request.budget),
     deadline: new Date(request.deadline),
+    liveStart: request.live_start ? new Date(request.live_start) : null,
+    liveEnd: request.live_end ? new Date(request.live_end) : null,
   };
 
   const matches = [];
@@ -33,6 +37,8 @@ async function findMatchingTutors(user, requestId, now = new Date()) {
         anonymous_name: c.anonymous_name,
         hourly_rate: c.hourly_rate,
         skill_level: c.skill_level,
+        rating_avg: c.rating_avg,
+        rating_count: c.rating_count,
         ...result,
       });
     }
@@ -51,6 +57,8 @@ async function findMatchingTutors(user, requestId, now = new Date()) {
     help_mode: request.help_mode,
     budget: request.budget,
     deadline: request.deadline,
+    live_start: request.live_start,
+    live_end: request.live_end,
     matches,
   };
 }

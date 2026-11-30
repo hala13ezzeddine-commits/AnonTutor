@@ -1,0 +1,2 @@
+<%# A round avatar with the pseudonym's initials; the color is stable per pseudonym. Params: name, size (sm|md|lg). %>
+<span class="avatar avatar-<%= locals.size || 'md' %>" style="--avatar-hue: <%= avatarHue(name) %>" aria-hidden="true"><%= initials(name) %></span>

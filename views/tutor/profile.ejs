@@ -1,100 +1,82 @@
 <%- include('../partials/header') %>
 
-<!-- 1. Profile: bio, qualifications, rate, weekly availability -->
-<section class="card">
-  <h1>My tutor profile</h1>
-  <p class="muted">
-    Students only ever see your pseudonym (<strong><%= currentUser.anonymous_name %></strong>), never your email.
-    Your rate and availability are used by the matching formula.
-  </p>
+<div class="d-flex align-items-center gap-3 mb-4">
+  <%- include('../partials/avatar', { name: currentUser.anonymous_name, size: 'lg' }) %>
+  <div>
+    <h1 class="mb-0"><%= currentUser.anonymous_name %></h1>
+    <p class="text-muted mb-0">Students only see your pseudonym. Your rate and availability feed the matching formula.</p>
+  </div>
+</div>
 
-  <form method="post" action="/tutor/profile" novalidate>
-    <label for="bio">About you</label>
-    <textarea id="bio" name="bio" placeholder="What you study, how you like to teach…"><%= values.bio || '' %></textarea>
-    <%- include('../partials/fieldError', { field: 'bio' }) %>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card-soft"><div class="card-body p-4">
+      <h2 class="section-title"><i class="bi bi-person-badge"></i> About you</h2>
+      <form method="post" action="/tutor/profile" novalidate data-validate>
+        <%- include('../partials/form/textarea', { name: 'bio', label: 'Bio', value: values.bio, rows: 3, placeholder: 'What you study, how you like to teach…', attrs: 'maxlength="1000"' }) %>
+        <div class="row g-3">
+          <div class="col-md-8">
+            <%- include('../partials/form/input', { name: 'qualification_summary', label: 'Qualifications', value: values.qualification_summary, placeholder: 'e.g. A in Calculus I and II', attrs: 'maxlength="500"' }) %>
+          </div>
+          <div class="col-md-4">
+            <%- include('../partials/form/input', { name: 'hourly_rate', label: 'Rate (USD/hour)', type: 'number', value: values.hourly_rate, placeholder: '15', attrs: 'required min="0.01" max="1000" step="0.01" data-msg-required="Enter your hourly rate." data-msg-step="Use at most 2 decimals, e.g. 15.50."' }) %>
+          </div>
+        </div>
 
-    <label for="qualification_summary">Qualifications</label>
-    <input id="qualification_summary" name="qualification_summary"
-           placeholder="e.g. A in Calculus I and II" value="<%= values.qualification_summary || '' %>">
-    <%- include('../partials/fieldError', { field: 'qualification_summary' }) %>
-
-    <label for="hourly_rate">Hourly rate (USD)</label>
-    <input id="hourly_rate" type="number" name="hourly_rate" min="0.01" max="1000" step="0.01"
-           value="<%= values.hourly_rate || '' %>">
-    <%- include('../partials/fieldError', { field: 'hourly_rate' }) %>
-
-    <h2 style="margin-top:24px">Weekly availability</h2>
-    <p class="muted">For each day, list time ranges separated by commas, e.g. <code>09:00-11:00, 18:00-21:00</code>. Leave empty if you're not available.</p>
-    <%- include('../partials/fieldError', { field: 'availability' }) %>
-    <table>
-      <tbody>
+        <h2 class="section-title mt-2"><i class="bi bi-calendar-week"></i> Weekly availability</h2>
+        <p class="small text-muted">Time ranges separated by commas, e.g. <code>09:00-11:00, 18:00-21:00</code>. Leave a day empty if you're not available.</p>
+        <%- include('../partials/fieldError', { field: 'availability' }) %>
         <% days.forEach(([key, label]) => { %>
-          <tr>
-            <td style="width:140px"><label for="avail_<%= key %>" style="margin:0"><%= label %></label></td>
-            <td><input id="avail_<%= key %>" name="avail_<%= key %>" placeholder="e.g. 18:00-21:00"
-                       value="<%= values['avail_' + key] || '' %>"></td>
-          </tr>
+          <div class="row g-2 align-items-start mb-2">
+            <label for="avail_<%= key %>" class="col-4 col-sm-3 col-form-label fw-semibold small"><%= label %></label>
+            <div class="col-8 col-sm-9">
+              <input id="avail_<%= key %>" name="avail_<%= key %>" class="form-control form-control-sm" placeholder="e.g. 18:00-21:00"
+                     value="<%= values['avail_' + key] || '' %>" data-rule="slots">
+            </div>
+          </div>
         <% }) %>
-      </tbody>
-    </table>
 
-    <button type="submit"><%= profile ? 'Save profile' : 'Create profile' %></button>
-  </form>
-</section>
+        <button type="submit" class="btn btn-primary mt-3"><i class="bi bi-check-lg me-1"></i> <%= profile ? 'Save profile' : 'Create profile' %></button>
+      </form>
+    </div></div>
+  </div>
 
-<!-- 2. Subjects with skill level -->
-<section class="card">
-  <h2>Subjects I teach</h2>
-
-  <% if (!profile) { %>
-    <p class="muted">Save your profile first, then add subjects.</p>
-  <% } else { %>
-    <% if (profile.subjects.length === 0) { %>
-      <p class="muted">No subjects yet. Add at least one to appear in students' matches.</p>
-    <% } else { %>
-      <table>
-        <thead><tr><th>Subject</th><th>Skill level</th><th></th></tr></thead>
-        <tbody>
-          <% profile.subjects.forEach((s) => { %>
-            <tr>
-              <td><%= s.name %></td>
-              <td><%= s.skill_level %>/5</td>
-              <td>
-                <form method="post" action="/tutor/subjects/<%= s.subject_id %>/remove" class="inline"
-                      onsubmit="return confirm('Stop teaching this subject?')">
-                  <button type="submit" class="secondary">Remove</button>
+  <div class="col-lg-5">
+    <div class="card-soft"><div class="card-body p-4">
+      <h2 class="section-title"><i class="bi bi-mortarboard"></i> Subjects I teach</h2>
+      <% if (!profile) { %>
+        <%- include('../partials/emptyState', { icon: 'bi-arrow-left-circle', title: 'Save your profile first', text: 'Then add the subjects you teach.' }) %>
+      <% } else { %>
+        <% if (profile.subjects.length === 0) { %>
+          <p class="text-muted small">No subjects yet. Add at least one to appear in matches.</p>
+        <% } else { %>
+          <div class="d-flex flex-column gap-2 mb-4">
+            <% profile.subjects.forEach((s) => { %>
+              <div class="d-flex align-items-center gap-3 p-2 rounded-3" style="background:#fafaff">
+                <div class="flex-grow-1">
+                  <div class="fw-semibold"><%= s.name %></div>
+                  <div class="text-warning small" aria-label="Skill <%= s.skill_level %> of 5">
+                    <% for (let i = 1; i <= 5; i++) { %><i class="bi <%= i <= s.skill_level ? 'bi-star-fill' : 'bi-star' %>"></i><% } %>
+                  </div>
+                </div>
+                <form method="post" action="/tutor/subjects/<%= s.subject_id %>/remove" data-confirm="Stop teaching this subject?">
+                  <button type="submit" class="btn btn-sm btn-ghost" aria-label="Remove"><i class="bi bi-trash"></i></button>
                 </form>
-              </td>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    <% } %>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
 
-    <form method="post" action="/tutor/subjects" class="row" style="margin-top:12px">
-      <div>
-        <label for="subject_id">Subject</label>
-        <select id="subject_id" name="subject_id">
-          <option value="">Choose…</option>
-          <% subjects.forEach((s) => { %>
-            <option value="<%= s.subject_id %>"><%= s.name %></option>
-          <% }) %>
-        </select>
-      </div>
-      <div>
-        <label for="skill_level">Skill level</label>
-        <select id="skill_level" name="skill_level">
-          <option value="1">1: Beginner</option>
-          <option value="2">2</option>
-          <option value="3" selected>3: Good</option>
-          <option value="4">4</option>
-          <option value="5">5: Expert</option>
-        </select>
-      </div>
-      <button type="submit">Add / update subject</button>
-    </form>
-    <p class="muted" style="font-size:0.9rem">Adding a subject you already teach updates its skill level.</p>
-  <% } %>
-</section>
+        <form method="post" action="/tutor/subjects" novalidate data-validate>
+          <%- include('../partials/form/select', { name: 'subject_id', label: 'Add or update a subject', placeholder: 'Choose…', options: subjects.map((s) => ({ value: s.subject_id, label: s.name })), attrs: 'required data-msg-required="Choose a subject."' }) %>
+          <%- include('../partials/form/select', { name: 'skill_level', label: 'Your level', value: 3, options: [
+                { value: 1, label: '★ Beginner' }, { value: 2, label: '★★' }, { value: 3, label: '★★★ Good' },
+                { value: 4, label: '★★★★' }, { value: 5, label: '★★★★★ Expert' }] }) %>
+          <button type="submit" class="btn btn-soft w-100"><i class="bi bi-plus-lg"></i> Save subject</button>
+        </form>
+      <% } %>
+    </div></div>
+  </div>
+</div>
 
 <%- include('../partials/footer') %>

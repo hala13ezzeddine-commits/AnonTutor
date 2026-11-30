@@ -7,7 +7,9 @@ const AppError = require('../utils/AppError');
 const UPLOAD_ROOT = path.join(__dirname, '..', '..', 'uploads');
 const REQUEST_UPLOAD_DIR = path.join(UPLOAD_ROOT, 'requests');
 const MATERIAL_UPLOAD_DIR = path.join(UPLOAD_ROOT, 'materials');
+const CHAT_UPLOAD_DIR = path.join(UPLOAD_ROOT, 'chat');
 fs.mkdirSync(REQUEST_UPLOAD_DIR, { recursive: true });
+fs.mkdirSync(CHAT_UPLOAD_DIR, { recursive: true });
 fs.mkdirSync(MATERIAL_UPLOAD_DIR, { recursive: true });
 
 // Allowed types → the extension WE choose (never the user's extension)
@@ -39,10 +41,14 @@ function createUploader(directory, maxFiles) {
 const uploadRequestFiles = createUploader(REQUEST_UPLOAD_DIR, MAX_FILES_PER_REQUEST)
   .array('files', MAX_FILES_PER_REQUEST);
 const uploadMaterialFile = createUploader(MATERIAL_UPLOAD_DIR, 1).single('file');
+// One photo or PDF per chat message, in the "file" field (the optional caption comes in "caption")
+const uploadChatFile = createUploader(CHAT_UPLOAD_DIR, 1).single('file');
 
 module.exports = {
   uploadRequestFiles,
   uploadMaterialFile,
+  uploadChatFile,
+  CHAT_UPLOAD_DIR,
   UPLOAD_DIR: REQUEST_UPLOAD_DIR, // kept so requestService.js keeps working unchanged
   MATERIAL_UPLOAD_DIR,
   MAX_FILES_PER_REQUEST,

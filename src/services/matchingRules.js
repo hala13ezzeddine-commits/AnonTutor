@@ -3,7 +3,7 @@
 const WEIGHTS = { skill: 0.5, availability: 0.3, price: 0.2 };
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']; // matches Date.getDay()
 const ASYNC_FULL_MINUTES = 120; // 2 hours before the deadline = "full" availability
-const LIVE_SOON_MINUTES = 60;   // a live slot starting within 1 hour = "partial"
+const LIVE_TOLERANCE_MINUTES = 1; // a slot ending at 23:59 still "covers" a session until midnight
 
 const round3 = (n) => Math.round(n * 1000) / 1000;
 
@@ -43,16 +43,19 @@ function availableMinutesBetween(availability, from, to) {
 }
 
 // 1 = full, 0.5 = partial, 0 = not available (not eligible)
-function availabilityScore(availability, helpMode, now, deadline) {
-  if (helpMode === 'live') {
-    const nowMinutes = now.getHours() * 60 + now.getMinutes();
-    const slots = slotsForDate(availability, now);
-    if (slots.some((s) => nowMinutes >= s.start && nowMinutes < s.end)) return 1;
-    if (slots.some((s) => s.start > nowMinutes && s.start - nowMinutes <= LIVE_SOON_MINUTES)) return 0.5;
+// Live: the student scheduled a session (liveStart-liveEnd). Full = the tutor's weekly availability covers
+//       the whole session; partial = covers part of it; none = not eligible.
+// Async: availability between now and the deadline (full = at least 2 hours).
+function availabilityScore(availability, request, now) {
+  if (request.helpMode === 'live') {
+    const sessionMinutes = (request.liveEnd - request.liveStart) / 60000;
+    const covered = availableMinutesBetween(availability, request.liveStart, request.liveEnd);
+    if (covered >= sessionMinutes - LIVE_TOLERANCE_MINUTES) return 1;
+    if (covered > 0) return 0.5;
     return 0;
   }
 
-  const minutes = availableMinutesBetween(availability, now, deadline);
+  const minutes = availableMinutesBetween(availability, now, request.deadline);
   if (minutes >= ASYNC_FULL_MINUTES) return 1;
   if (minutes > 0) return 0.5;
   return 0;
@@ -64,7 +67,7 @@ function priceFitScore(hourlyRate, budget) {
 
 // Returns { score, breakdown } or null if the tutor is not eligible.
 function scoreTutor(tutor, request, now) {
-  const availability = availabilityScore(tutor.availability, request.helpMode, now, request.deadline);
+  const availability = availabilityScore(tutor.availability, request, now);
   if (availability === 0) return null;
 
   const skill = tutor.skillLevel / 5;

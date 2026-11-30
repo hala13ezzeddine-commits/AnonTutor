@@ -14,6 +14,8 @@ const assignmentRoutes = require('./routes/assignmentRoutes');
 const libraryRoutes = require('./routes/libraryRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const pageRoutes = require('./routes/pageRoutes');
+const reportRoutes = require('./routes/reportRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
 
 const app = express();
 
@@ -37,6 +39,9 @@ app.use(sessionMiddleware);
 
 // Static files (CSS, browser JavaScript)
 app.use(express.static(path.join(__dirname, '..', 'public')));
+// Bootstrap and Bootstrap Icons, served from node_modules (works offline, no CDN needed)
+app.use('/vendor/bootstrap', express.static(path.join(__dirname, '..', 'node_modules', 'bootstrap', 'dist')));
+app.use('/vendor/bootstrap-icons', express.static(path.join(__dirname, '..', 'node_modules', 'bootstrap-icons', 'font')));
 
 // Health check
 app.get('/api/health', asyncHandler(async (req, res) => {
@@ -50,6 +55,8 @@ app.use('/api/subjects', subjectRoutes);
 app.use('/api/tutors', tutorRoutes);
 app.use('/api/requests', requestRoutes);
 app.use('/api/assignments', assignmentRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api', paymentRoutes); // demo payments + admin payouts (the provider webhook answers 501)
 app.use('/api/admin', adminRoutes);
 app.use('/api', libraryRoutes);
 

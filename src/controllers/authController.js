@@ -1,6 +1,7 @@
 const authService = require('../services/authService');
 const { regenerateSession, destroySession } = require('../utils/sessionHelpers');
 const { SESSION_COOKIE_NAME } = require('../config/session');
+const { recordLoginFailure, clearLoginFailures } = require('../middleware/loginLimiter');
 
 async function register(req, res) {
   const user = await authService.registerUser({
@@ -13,10 +14,14 @@ async function register(req, res) {
 }
 
 async function login(req, res) {
-  const user = await authService.loginUser({
-    email: req.body.email,
-    password: req.body.password,
-  });
+  let user;
+  try {
+    user = await authService.loginUser({ email: req.body.email, password: req.body.password });
+  } catch (err) {
+    if (err.statusCode === 401) recordLoginFailure(req); // wrong email or password
+    throw err;
+  }
+  clearLoginFailures(req);
 
   await regenerateSession(req);    // new session ID → prevents session fixation
   req.session.userId = user.user_id;

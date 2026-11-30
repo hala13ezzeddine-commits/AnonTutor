@@ -3,13 +3,15 @@ const assignmentRepository = require('../repositories/assignmentRepository');
 const requestRepository = require('../repositories/requestRepository');
 const matchingService = require('./matchingService');
 const AppError = require('../utils/AppError');
+const paymentRepository = require('../repositories/paymentRepository');
+const { assertPaid } = require('./paymentGuard');
 
 // The assignment state machine: new status → who may set it, and from which status.
 const TRANSITIONS = {
   accepted:  { by: 'tutor',   from: 'offered' },
   declined:  { by: 'tutor',   from: 'offered' },
   cancelled: { by: 'student', from: 'offered' },
-  completed: { by: 'student', from: 'accepted' },
+  completed: { by: ['student', 'tutor'], from: 'accepted' }, // either side can confirm the work is done
 };
 
 // Is this user the tutor or the student of the assignment? (null = neither)
@@ -68,12 +70,20 @@ async function changeStatus(user, assignmentId, newStatus) {
   const assignment = await loadAssignment(user, assignmentId);
   const rule = TRANSITIONS[newStatus];
 
-  if (roleInAssignment(user, assignment) !== rule.by) {
-    throw AppError.forbidden(`Only the ${rule.by} can set this status.`);
+  const allowedRoles = [].concat(rule.by); // "tutor" or ["student", "tutor"]
+  if (!allowedRoles.includes(roleInAssignment(user, assignment))) {
+    throw AppError.forbidden(`Only the ${allowedRoles.join(' or ')} can set this status.`);
   }
   if (assignment.status !== rule.from) {
     throw AppError.conflict(`Cannot change an assignment from "${assignment.status}" to "${newStatus}".`);
   }
+  // A tutor can't accept two live sessions at the same time
+  if (newStatus === 'accepted' && assignment.help_mode === 'live'
+      && await assignmentRepository.hasLiveConflict({ tutorId: assignment.tutor_id, requestId: assignment.request_id })) {
+    throw AppError.conflict('You already have a live session at that time.');
+  }
+  // A job can only be completed once it is paid (the payout to the tutor comes from that payment)
+  if (newStatus === 'completed') await assertPaid(assignment.request_id, 'Completing the job');
 
     // Each entry: the assignment change + the request change that must happen with it.
   const REQUEST_CHANGE = {
@@ -96,6 +106,12 @@ async function changeStatus(user, assignmentId, newStatus) {
         client
       );
       if (!requestUpdated) throw AppError.conflict('The request is not in the expected state.');
+
+      // Completed → the tutor's payout (payment - platform fee) is created in the SAME transaction
+      if (newStatus === 'completed') {
+        const payout = await paymentRepository.createPayoutForRequest(assignment.request_id, assignment.tutor_id, client);
+        if (!payout) throw new AppError(402, 'PAYMENT_REQUIRED', 'Completing the job opens once the student has paid for this request.');
+      }
     });
   } else {
     // Only one table changes → no transaction needed.

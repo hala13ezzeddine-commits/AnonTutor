@@ -1,60 +1,54 @@
 <%- include('../partials/header') %>
 
-<section class="card">
-  <h1>Users</h1>
-  <p class="muted">Admins can see emails (authorized access in the privacy model). Every change is recorded in the audit log.</p>
+<h1 class="mb-1"><span class="text-gradient">Users</span></h1>
+<p class="text-muted mb-4">Admins can see emails (authorized access in the privacy model). Every change is recorded in the audit log.</p>
 
-  <form method="get" action="/admin/users" class="row">
-    <div>
-      <label for="search">Search email or pseudonym</label>
-      <input id="search" name="search" maxlength="100" value="<%= filters.search %>">
+<div class="card-soft mb-4"><div class="card-body">
+  <form method="get" action="/admin/users" class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <label for="search" class="form-label small">Search</label>
+      <input id="search" name="search" class="form-control" maxlength="100" placeholder="Email or pseudonym" value="<%= filters.search %>">
     </div>
-    <div>
-      <label for="role">Role</label>
-      <select id="role" name="role">
-        <option value="">All</option>
-        <% ['student', 'tutor', 'admin'].forEach((r) => { %>
-          <option value="<%= r %>" <%= filters.role === r ? 'selected' : '' %>><%= r %></option>
-        <% }) %>
+    <div class="col-md-4">
+      <label for="role" class="form-label small">Role</label>
+      <select id="role" name="role" class="form-select">
+        <option value="">All roles</option>
+        <% ['student', 'tutor', 'admin'].forEach((r) => { %><option value="<%= r %>" <%= filters.role === r ? 'selected' : '' %>><%= r %></option><% }) %>
       </select>
     </div>
-    <button type="submit">Search</button>
+    <div class="col-md-2"><button type="submit" class="btn btn-soft w-100"><i class="bi bi-search"></i> Search</button></div>
   </form>
+</div></div>
 
+<div class="card-soft"><div class="card-body p-0">
   <% if (users.length === 0) { %>
-    <p class="muted" style="margin-top:16px">No users found.</p>
+    <%- include('../partials/emptyState', { icon: 'bi-person-x', title: 'No users found' }) %>
   <% } else { %>
-    <table style="margin-top:16px">
-      <thead><tr><th>Pseudonym</th><th>Email</th><th>Role</th><th>Joined</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody>
-        <% users.forEach((u) => { %>
-          <tr>
-            <td><strong><%= u.anonymous_name %></strong></td>
-            <td><%= u.email %></td>
-            <td><%= u.role %></td>
-            <td><%= formatDate(u.created_at) %></td>
-            <td><span class="badge <%= u.is_active ? 'badge-approved' : 'badge-rejected' %>"><%= u.is_active ? 'active' : 'deactivated' %></span></td>
-            <td>
-              <% if (String(u.user_id) === String(currentUser.user_id)) { %>
-                <span class="muted">You</span>
-              <% } else if (u.is_active) { %>
-                <form method="post" action="/admin/users/<%= u.user_id %>/status">
-                  <input type="hidden" name="is_active" value="false">
-                  <input name="reason" maxlength="500" placeholder="Reason (required)">
-                  <button type="submit" class="danger" style="margin-top:4px">Deactivate</button>
-                </form>
-              <% } else { %>
-                <form method="post" action="/admin/users/<%= u.user_id %>/status">
-                  <input type="hidden" name="is_active" value="true">
-                  <button type="submit">Reactivate</button>
-                </form>
-              <% } %>
-            </td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
+    <% users.forEach((u) => { const isMe = String(u.user_id) === String(currentUser.user_id); %>
+      <div class="d-flex flex-wrap align-items-center gap-3 px-4 py-3 border-bottom">
+        <%- include('../partials/avatar', { name: u.anonymous_name, size: 'md' }) %>
+        <div class="flex-grow-1 min-w-0">
+          <div class="fw-semibold"><%= u.anonymous_name %> <span class="chip ms-1"><%= u.role %></span></div>
+          <div class="small text-muted text-truncate"><%= u.email %> · joined <%= timeAgo(u.created_at) %></div>
+        </div>
+        <span class="status-pill <%= u.is_active ? 'status-approved' : '' %>"><i class="bi <%= u.is_active ? 'bi-check-circle' : 'bi-slash-circle' %>"></i><%= u.is_active ? 'Active' : 'Deactivated' %></span>
+        <% if (isMe) { %>
+          <span class="small text-muted">You</span>
+        <% } else if (u.is_active) { %>
+          <form method="post" action="/admin/users/<%= u.user_id %>/status" class="d-flex gap-2 align-items-start" data-validate novalidate>
+            <input type="hidden" name="is_active" value="false">
+            <div><input name="reason" class="form-control form-control-sm" maxlength="500" placeholder="Reason" required data-msg-required="Write a reason to deactivate." style="min-width:180px"></div>
+            <button type="submit" class="btn btn-danger-soft btn-sm">Deactivate</button>
+          </form>
+        <% } else { %>
+          <form method="post" action="/admin/users/<%= u.user_id %>/status">
+            <input type="hidden" name="is_active" value="true">
+            <button type="submit" class="btn btn-success-soft btn-sm">Reactivate</button>
+          </form>
+        <% } %>
+      </div>
+    <% }) %>
   <% } %>
-</section>
+</div></div>
 
 <%- include('../partials/footer') %>

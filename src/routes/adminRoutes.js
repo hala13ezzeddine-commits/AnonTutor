@@ -18,6 +18,9 @@ const {
   validateAuditQuery,
 } = require('../validators/adminValidators');
 
+const reportController = require('../controllers/reportController');
+const { validateResolveReport, validateReportQuery } = require('../validators/reportValidators');
+
 const router = express.Router();
 
 // Every route below requires a logged-in admin.
@@ -47,4 +50,8 @@ router.patch(
   asyncHandler(adminController.setMessageVisibility)
 );
 router.get('/audit-log', validate(validateAuditQuery), asyncHandler(adminController.listAuditLog));
+// Reports
+router.get('/reports', validate(validateReportQuery), asyncHandler(reportController.list));
+router.patch('/reports/:id', validate(validateIdParam), validate(validateResolveReport), asyncHandler(reportController.resolve));
+
 module.exports = router;

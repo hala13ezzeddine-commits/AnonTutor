@@ -1,0 +1,13 @@
+<%# Leave a review for a completed job. Params: assignmentId, requestId, otherName. Star picker = 5 radio buttons. %>
+<form method="post" action="/assignments/<%= assignmentId %>/reviews" class="review-form">
+  <input type="hidden" name="request_id" value="<%= requestId %>">
+  <div class="fw-semibold mb-1">How was it with <%= otherName %>?</div>
+  <div class="star-input mb-2" role="radiogroup" aria-label="Rating">
+    <% for (let i = 5; i >= 1; i--) { %>
+      <input type="radio" id="star<%= i %>" name="rating" value="<%= i %>" <%= i === 5 ? 'required' : '' %>>
+      <label for="star<%= i %>" title="<%= i %> star<%= i > 1 ? 's' : '' %>"><i class="bi bi-star-fill"></i></label>
+    <% } %>
+  </div>
+  <textarea class="form-control mb-2" name="comment" rows="2" maxlength="2000" placeholder="Say what went well (optional)"></textarea>
+  <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-send me-1"></i> Send review</button>
+</form>

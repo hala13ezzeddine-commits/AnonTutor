@@ -1,0 +1,7 @@
+<%# A friendly "nothing here yet" block. Params: icon, title, text, optional actionHref + actionLabel. %>
+<div class="empty-state">
+  <i class="bi <%= locals.icon || 'bi-inbox' %>"></i>
+  <h3><%= title %></h3>
+  <% if (locals.text) { %><p class="mb-3"><%= text %></p><% } %>
+  <% if (locals.actionHref) { %><a class="btn btn-primary" href="<%= actionHref %>"><%= actionLabel %></a><% } %>
+</div>

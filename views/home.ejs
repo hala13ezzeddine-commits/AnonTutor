@@ -1,10 +1,58 @@
-<%- include('partials/header') %>
-<section class="card">
-  <h1>Get help. Stay anonymous.</h1>
-  <p>AnonTutor connects students and tutors through pseudonyms. Post a question with a deadline and budget,
-     get a ranked list of matching tutors, and work together in a private real-time chat.</p>
-  <p>Browse a study library organized by university and course, reviewed by our moderators.</p>
-  <a class="button" href="/register">Create an account</a>
-  <a class="button" href="/login" style="background:#868e96">Log in</a>
+<%- include('partials/header', { mainClass: 'container' }) %>
+
+<section class="hero">
+  <div class="row align-items-center g-5">
+    <div class="col-lg-6">
+      <span class="chip mb-3"><i class="bi bi-incognito"></i>Anonymous by design</span>
+      <h1 class="mb-3">Get unstuck. <span class="text-gradient">Stay anonymous.</span></h1>
+      <p class="lead mb-4">Post your question with a deadline and budget, get matched with the best tutor for it,
+        and work it out together in a private real-time chat. Nobody ever sees your name or email.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary btn-lg" href="/register"><i class="bi bi-stars me-1"></i> Get started, it's free</a>
+        <a class="btn btn-ghost btn-lg" href="/login">I have an account</a>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="hero-art">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <span class="avatar avatar-md" style="--avatar-hue: 160">SF</span>
+          <div><div class="fw-bold">SwiftFox</div><div class="small opacity-75">Calculus tutor · online</div></div>
+          <span class="ms-auto badge rounded-pill text-bg-light"><i class="bi bi-camera-video"></i> Live 12:04</span>
+        </div>
+        <div class="d-flex flex-column gap-2">
+          <div class="bubble">Let's do integration by parts. Pick u = x first 👇</div>
+          <div class="bubble mine">So du = dx and v = sin x?</div>
+          <div class="bubble">Exactly! Now apply ∫u dv = uv − ∫v du ✨</div>
+        </div>
+      </div>
+    </div>
+  </div>
 </section>
+
+<section class="pb-5">
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="card-soft lift h-100"><div class="card-body">
+        <span class="feature-icon mb-3"><i class="bi bi-shield-lock"></i></span>
+        <h2 class="h5">Private by default</h2>
+        <p class="text-muted mb-0">Pseudonyms only. Phone numbers, emails and social accounts are blocked in chat, and messages are moderated.</p>
+      </div></div>
+    </div>
+    <div class="col-md-4">
+      <div class="card-soft lift h-100"><div class="card-body">
+        <span class="feature-icon mb-3"><i class="bi bi-bullseye"></i></span>
+        <h2 class="h5">Smart matching</h2>
+        <p class="text-muted mb-0">Tutors are ranked by skill, availability before your deadline, and how well their rate fits your budget.</p>
+      </div></div>
+    </div>
+    <div class="col-md-4">
+      <div class="card-soft lift h-100"><div class="card-body">
+        <span class="feature-icon mb-3"><i class="bi bi-journal-bookmark"></i></span>
+        <h2 class="h5">Study library</h2>
+        <p class="text-muted mb-0">Notes and summaries shared by students, organized by university and course, and reviewed before publishing.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
 <%- include('partials/footer') %>

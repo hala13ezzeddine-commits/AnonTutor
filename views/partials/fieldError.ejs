@@ -1,3 +1,4 @@
+<%# The server's validation message for one field (public/js/forms.js reuses the same element). Param: field. %>
 <% if (errors[field]) { %>
-  <p class="field-error"><%= errors[field] %></p>
+  <div class="field-error invalid-feedback d-block"><%= errors[field] %></div>
 <% } %>

@@ -1,6 +1,7 @@
 const assignmentService = require('./assignmentService');
 const liveSessionRepository = require('../repositories/liveSessionRepository');
 const AppError = require('../utils/AppError');
+const { assertPaid } = require('./paymentGuard');
 
 // Live sessions: only participants of an ACCEPTED assignment on a LIVE request.
 async function loadLiveAssignment(user, assignmentId) {
@@ -18,7 +19,9 @@ async function loadLiveAssignment(user, assignmentId) {
 }
 
 async function startSession(user, assignmentId) {
-  await loadLiveAssignment(user, assignmentId);
+  const assignment = await loadLiveAssignment(user, assignmentId);
+  await assertPaid(assignment.request_id, 'The live session'); // pay before the session
+
   try {
     return await liveSessionRepository.create(assignmentId);
   } catch (err) {

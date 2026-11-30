@@ -3,6 +3,7 @@ const { validateLogin, validateRegister } = require('../../validators/authValida
 const { regenerateSession, destroySession } = require('../../utils/sessionHelpers');
 const { SESSION_COOKIE_NAME } = require('../../config/session');
 const { toFieldErrors, isUserError } = require('../../utils/formUtils');
+const { assertLoginAllowed, recordLoginFailure, clearLoginFailures } = require('../../middleware/loginLimiter');
 
 function home(req, res) {
   if (res.locals.currentUser) return res.redirect('/dashboard');
@@ -25,7 +26,15 @@ async function login(req, res) {
 
   // 2) Same service as the API
   try {
-    const user = await authService.loginUser({ email: req.body.email, password: req.body.password });
+    assertLoginAllowed(req); // 429 after too many failed attempts
+    let user;
+    try {
+      user = await authService.loginUser({ email: req.body.email, password: req.body.password });
+    } catch (err) {
+      if (err.statusCode === 401) recordLoginFailure(req);
+      throw err;
+    }
+    clearLoginFailures(req);
     await regenerateSession(req);
     req.session.userId = user.user_id;
     req.flash('success', `Welcome back, ${user.anonymous_name}!`);

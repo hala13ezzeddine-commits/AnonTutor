@@ -5,7 +5,7 @@ const ASSIGNMENT_COLUMNS = `
   ra.assignment_id, ra.request_id, ra.tutor_id, u.anonymous_name AS tutor_name,
   ra.status, ra.assigned_at, ra.responded_at,
   r.student_id, r.status AS request_status, s.name AS subject_name,
-  r.description, r.deadline, r.budget, r.help_mode`;
+  r.description, r.deadline, r.budget, r.help_mode, r.live_start, r.live_end`;
 
 const FROM_ASSIGNMENTS = `
   FROM request_assignments ra
@@ -84,7 +84,36 @@ async function existsActiveForTutor({ requestId, tutorId }) {
   return result.rowCount > 0;
 }
 
+// Does this tutor already have an ACCEPTED live session overlapping the slot of this request?
+async function hasLiveConflict({ tutorId, requestId }) {
+  const result = await query(
+    `SELECT 1
+       FROM help_requests target
+       JOIN request_assignments ra ON ra.tutor_id = $1 AND ra.status = 'accepted'
+       JOIN help_requests other ON other.request_id = ra.request_id AND other.help_mode = 'live'
+      WHERE target.request_id = $2 AND target.help_mode = 'live' AND other.request_id <> target.request_id
+        AND other.live_start < target.live_end AND other.live_end > target.live_start
+      LIMIT 1`,
+    [tutorId, requestId]
+  );
+  return result.rowCount > 0;
+}
+
+// Every completed job (admin payments page), newest first, with the student's pseudonym
+async function findCompleted() {
+  const result = await query(
+    `SELECT ${ASSIGNMENT_COLUMNS}, st.anonymous_name AS student_name
+     ${FROM_ASSIGNMENTS}
+     JOIN users st ON st.user_id = r.student_id
+     WHERE ra.status = 'completed'
+     ORDER BY ra.responded_at DESC NULLS LAST`
+  );
+  return result.rows;
+}
+
 module.exports = {
+  findCompleted,
+  hasLiveConflict,
   create,
   findById,
   findForTutor,

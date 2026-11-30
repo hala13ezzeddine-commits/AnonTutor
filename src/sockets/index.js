@@ -2,6 +2,7 @@ const { Server } = require('socket.io');
 const { sessionMiddleware } = require('../config/session');
 const authService = require('../services/authService');
 const { registerChatHandlers } = require('./chatHandlers');
+const { userRoom } = require('./socketUtils');
 
 function initSockets(httpServer) {
   const io = new Server(httpServer);
@@ -21,7 +22,10 @@ function initSockets(httpServer) {
     }
   });
 
-  io.on('connection', (socket) => registerChatHandlers(io, socket));
+  io.on('connection', (socket) => {
+    socket.join(userRoom(socket.data.user.user_id)); // personal room for notifications
+    registerChatHandlers(io, socket);
+  });
   return io;
 }
 

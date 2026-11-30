@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS courses;
 DROP TABLE IF EXISTS universities;
 DROP TABLE IF EXISTS tutor_payouts;
 DROP TABLE IF EXISTS payments;
+DROP TABLE IF EXISTS message_files;
 DROP TABLE IF EXISTS messages;
 DROP TABLE IF EXISTS live_sessions;
 DROP TABLE IF EXISTS request_assignments;
@@ -64,8 +65,14 @@ CREATE TABLE help_requests (
   help_mode   VARCHAR(10)   NOT NULL CHECK (help_mode IN ('async', 'live')),
   status      VARCHAR(20)   NOT NULL DEFAULT 'open'
               CHECK (status IN ('open', 'assigned', 'in_progress', 'completed', 'cancelled', 'expired')),
+  live_start  TIMESTAMPTZ,  -- live requests: the scheduled session (migration 002)
+  live_end    TIMESTAMPTZ,
   created_at  TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
-  updated_at  TIMESTAMPTZ   NOT NULL DEFAULT NOW()
+  updated_at  TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+  CONSTRAINT chk_live_schedule CHECK (
+    (help_mode = 'live') = (live_start IS NOT NULL AND live_end IS NOT NULL)
+    AND (live_end IS NULL OR live_end > live_start)
+  )
 );
 -- ---------- REQUEST FILES (metadata only; the file itself lives in /uploads) ----------
 CREATE TABLE request_files (
@@ -112,11 +119,22 @@ CREATE TABLE messages (
   message_id    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   assignment_id BIGINT      NOT NULL REFERENCES request_assignments(assignment_id) ON DELETE RESTRICT,
   sender_id     BIGINT      NOT NULL REFERENCES users(user_id)                     ON DELETE RESTRICT,
-  body          TEXT        NOT NULL
-                CHECK (length(btrim(body)) > 0 AND char_length(body) <= 4000),
+  -- May be empty only for a file message (its caption is optional); messageService checks "text or file".
+  body          TEXT        NOT NULL DEFAULT ''
+                CONSTRAINT messages_body_check CHECK (char_length(body) <= 4000),
   is_hidden     BOOLEAN     NOT NULL DEFAULT false,
   sent_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   read_at       TIMESTAMPTZ
+);
+
+-- ---------- MESSAGE FILES (a photo or PDF shared in the chat; one file per message) ----------
+CREATE TABLE message_files (
+  message_id  BIGINT       PRIMARY KEY REFERENCES messages(message_id) ON DELETE CASCADE,
+  file_name   VARCHAR(255) NOT NULL CHECK (length(btrim(file_name)) > 0),
+  storage_key VARCHAR(255) NOT NULL UNIQUE,
+  mime_type   VARCHAR(50)  NOT NULL CHECK (mime_type IN ('application/pdf', 'image/png', 'image/jpeg')),
+  size_bytes  INT          NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 10485760),
+  uploaded_at TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 -- ---------- PAYMENTS (student pays for a request; sandbox provider) ----------
 CREATE TABLE payments (
@@ -239,6 +257,7 @@ CREATE INDEX idx_session_expire ON "session" ("expire");
 -- PostgreSQL does NOT index foreign keys automatically, so we add the ones we search by.
 CREATE INDEX idx_help_requests_student       ON help_requests (student_id);
 CREATE INDEX idx_help_requests_status_deadline ON help_requests (status, deadline);
+CREATE INDEX idx_help_requests_live_slot ON help_requests (live_start, live_end) WHERE help_mode = 'live';
 CREATE INDEX idx_request_files_request       ON request_files (request_id);
 CREATE INDEX idx_assignments_tutor           ON request_assignments (tutor_id);
 CREATE INDEX idx_live_sessions_assignment    ON live_sessions (assignment_id);

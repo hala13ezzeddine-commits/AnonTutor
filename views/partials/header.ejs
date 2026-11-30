@@ -1,35 +1,17 @@
+<%# Page start: <head>, navbar, flash toasts, and the opening <main>. Pages may pass mainClass. %>
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6366f1">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <title><%= title %> · AnonTutor</title>
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-<header class="topbar">
-  <a href="/" class="brand">AnonTutor</a>
-  <nav>
-    <% if (locals.currentUser) { %>
-      <a href="/dashboard">Dashboard</a>
-      <a href="/library">Library</a>
-      <% if (currentUser.role === 'student') { %><a href="/requests/new">New request</a><% } %>
-      <% if (currentUser.role === 'tutor') { %><a href="/tutor/profile">My profile</a><% } %>
-      <% if (currentUser.role === 'admin') { %>
-        <a href="/admin/users">Users</a>
-        <a href="/admin/catalog">Catalog</a>
-      <% } %>
-      <span class="who"><%= currentUser.anonymous_name %> (<%= currentUser.role %>)</span>
-      <form method="post" action="/logout" class="inline">
-        <button type="submit" class="link">Log out</button>
-      </form>
-    <% } else { %>
-      <a href="/login">Log in</a>
-      <a href="/register">Register</a>
-    <% } %>
-  </nav>
-</header>
-<main>
-  <% if (locals.flash) { %>
-    <div class="flash flash-<%= flash.type %>"><%= flash.message %></div>
-  <% } %>
+<%- include('navbar') %>
+<%- include('flash') %>
+<main class="<%= locals.mainClass || 'container py-4 py-md-5' %> page-enter">

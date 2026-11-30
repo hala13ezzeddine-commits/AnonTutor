@@ -1,6 +1,7 @@
 const tutorRepository = require('../repositories/tutorRepository');
 const subjectRepository = require('../repositories/subjectRepository');
 const AppError = require('../utils/AppError');
+const reviewRepository = require('../repositories/reviewRepository');
 
 async function getMyProfile(userId) {
   const profile = await tutorRepository.findProfileByUserId(userId);
@@ -37,8 +38,11 @@ async function getPublicProfile(tutorId) {
   const profile = await tutorRepository.findPublicProfile(tutorId);
   if (!profile) throw AppError.notFound('Tutor not found.');
 
-  const subjects = await tutorRepository.findSubjectsByTutorId(tutorId);
-  return { ...profile, subjects };
+  const [subjects, rating] = await Promise.all([
+    tutorRepository.findSubjectsByTutorId(tutorId),
+    reviewRepository.summaryForTutor(tutorId),
+  ]);
+  return { ...profile, subjects, rating };
 }
 
 module.exports = { getMyProfile, saveMyProfile, setSubjectSkill, removeSubject, getPublicProfile };

@@ -13,6 +13,7 @@ const tutorPages = require('../controllers/pages/tutorPages');
 const chatPages = require('../controllers/pages/chatPages');
 const libraryPages = require('../controllers/pages/libraryPages');
 const adminPages = require('../controllers/pages/adminPages');
+const paymentPages = require('../controllers/pages/paymentPages');
 
 const router = express.Router();
 
@@ -55,13 +56,17 @@ router.post(
 );
 router.post('/requests/:id/cancel', studentOnly, asyncHandler(requestPages.cancel));
 router.post('/requests/:id/offer', studentOnly, asyncHandler(requestPages.offer));
+router.get('/requests/:id/pay', studentOnly, asyncHandler(paymentPages.checkout)); // demo payments
+router.post('/requests/:id/pay', studentOnly, asyncHandler(paymentPages.pay));
 
 // ---------- Assignments: accept / decline / withdraw / complete (14B), chat (14D) ----------
 router.post('/assignments/:id/status', requireAuth, requireRole('student', 'tutor'), asyncHandler(assignmentPages.changeStatus));
+router.post('/assignments/:id/reviews', requireAuth, requireRole('student', 'tutor'), asyncHandler(assignmentPages.addReview));
 router.get('/assignments/:id/chat', requireAuth, requireRole('student', 'tutor'), asyncHandler(chatPages.show));
 
 // ---------- Tutor profile (14C) ----------
 router.get('/tutor/profile', tutorOnly, asyncHandler(tutorPages.showProfile));
+router.get('/tutor/earnings', tutorOnly, asyncHandler(paymentPages.earnings));
 router.post('/tutor/profile', tutorOnly, asyncHandler(tutorPages.saveProfile));
 router.post('/tutor/subjects', tutorOnly, asyncHandler(tutorPages.addSubject));
 router.post('/tutor/subjects/:subjectId/remove', tutorOnly, asyncHandler(tutorPages.removeSubject));
@@ -77,7 +82,11 @@ router.post(
 
 // ---------- Admin (14F) ----------
 router.post('/admin/materials/:id/review', adminOnly, asyncHandler(adminPages.reviewMaterial));
+router.get('/admin/payments', adminOnly, asyncHandler(paymentPages.adminPayments));
+router.post('/admin/payments/:id/payout', adminOnly, asyncHandler(paymentPages.recordPayout));
 router.get('/admin/users', adminOnly, asyncHandler(adminPages.showUsers));
+router.get('/admin/reports', adminOnly, asyncHandler(adminPages.showReports));
+router.post('/admin/reports/:id/resolve', adminOnly, asyncHandler(adminPages.resolveReport));
 router.post('/admin/users/:id/status', adminOnly, asyncHandler(adminPages.setUserStatus));
 router.get('/admin/catalog', adminOnly, asyncHandler(adminPages.showCatalog));
 router.post('/admin/universities', adminOnly, asyncHandler(adminPages.createUniversity));

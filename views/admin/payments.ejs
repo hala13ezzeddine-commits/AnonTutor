@@ -1,0 +1,73 @@
+<%- include('../partials/header') %>
+
+<h1 class="mb-1"><span class="text-gradient">Payments</span></h1>
+<p class="text-muted mb-4">Students pay AnonTutor before their job starts. When a job is completed, the tutor is owed the amount minus
+  the <%= Math.round(feeRate * 100) %>% platform fee. Send the money, then record the transfer here.</p>
+
+<div class="alert alert-info border-0 rounded-4 d-flex gap-3 align-items-start">
+  <i class="bi bi-info-circle fs-4"></i>
+  <div><strong>Demo mode.</strong> Student payments are recorded without a payment provider (references start with <code>DEMO-</code>).
+    Connecting a sandbox provider is planned for a future version.</div>
+</div>
+
+<div class="row g-3 mb-4">
+  <% [
+       { icon: 'bi-cash-stack', label: 'Paid by students', value: totals.paid_by_students },
+       { icon: 'bi-building', label: 'Platform fees', value: totals.platform_fees },
+       { icon: 'bi-hourglass-split', label: 'Owed to tutors', value: totals.owed_to_tutors },
+       { icon: 'bi-bank', label: 'Sent to tutors', value: totals.paid_to_tutors },
+     ].forEach((t) => { %>
+    <div class="col-6 col-lg-3">
+      <div class="card-soft h-100"><div class="card-body stat-tile">
+        <span class="feature-icon"><i class="bi <%= t.icon %>"></i></span>
+        <div><strong><%= formatMoney(t.value) %></strong><span class="small text-muted"><%= t.label %></span></div>
+      </div></div>
+    </div>
+  <% }) %>
+</div>
+
+<h2 class="section-title"><i class="bi bi-list-check"></i> Payouts</h2>
+<div class="card-soft"><div class="card-body p-0">
+  <% if (payouts.length === 0) { %>
+    <%- include('../partials/emptyState', { icon: 'bi-bank', title: 'No payouts yet', text: 'When a paid job is completed, the payout owed to its tutor appears here.' }) %>
+  <% } else { %>
+    <div class="table-responsive"><table class="table table-soft align-middle">
+      <thead><tr>
+        <th class="ps-4">Job</th><th>Tutor</th><th>Student</th>
+        <th class="text-end">Paid</th><th class="text-end">Fee</th><th class="text-end">Payout</th>
+        <th class="pe-4">Transfer</th>
+      </tr></thead>
+      <tbody>
+        <% payouts.forEach((p) => { %>
+          <tr>
+            <td class="ps-4"><%= p.subject_name %> <span class="text-muted small">#<%= p.request_id %></span>
+              <span class="small text-muted d-block">completed <%= formatDate(p.created_at) %></span></td>
+            <td><%= p.tutor_name %></td>
+            <td class="text-muted"><%= p.student_name %></td>
+            <td class="text-end"><%= formatMoney(p.amount) %></td>
+            <td class="text-end text-muted text-nowrap">−<%= formatMoney(p.platform_fee) %></td>
+            <td class="text-end fw-bold"><%= formatMoney(p.payout_amount) %></td>
+            <td class="pe-4">
+              <% if (p.status === 'paid') { %>
+                <span class="badge rounded-pill text-bg-success-subtle text-success-emphasis border border-success-subtle"><i class="bi bi-check2-circle me-1"></i>Sent <%= new Date(p.paid_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) %></span>
+                <span class="small text-muted d-block">Ref: <%= p.reference %></span>
+              <% } else { %>
+                <form method="post" action="/admin/payments/<%= p.payout_id %>/payout" class="payout-form" data-validate
+                      data-confirm="Record that you sent <%= formatMoney(p.payout_amount) %> to <%= p.tutor_name %>?">
+                  <input type="text" name="reference" class="form-control form-control-sm" required minlength="3" maxlength="100"
+                         placeholder="Transfer ref, e.g. Whish #4821" aria-label="Transfer reference"
+                         data-msg-required="Enter the transfer reference." data-msg-minlength="At least 3 characters.">
+                  <input type="date" name="paid_on" class="form-control form-control-sm" value="<%= today %>" max="<%= today %>" aria-label="Transfer date"
+                         data-msg-max="The date can't be in the future.">
+                  <button type="submit" class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-check2-circle me-1"></i>Record payout</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</div></div>
+
+<%- include('../partials/footer') %>

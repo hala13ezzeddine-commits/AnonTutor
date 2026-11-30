@@ -1,4 +1,19 @@
+<%# Page end: closes <main>, the chat panel for students/tutors, then the scripts. Pages may pass pageScripts. %>
+<% const canChat = locals.currentUser && (currentUser.role === 'student' || currentUser.role === 'tutor'); %>
 </main>
-<footer class="footer">AnonTutor · CSIS228 project</footer>
+<footer class="site-footer">
+  <div class="container d-flex flex-wrap justify-content-between gap-2">
+    <span><i class="bi bi-mortarboard-fill text-gradient"></i> AnonTutor: anonymous academic help</span>
+    <span>CSIS228 project</span>
+  </div>
+</footer>
+<% if (canChat) { %><%- include('chatDrawer') %><%- include('reportModal') %><% } %>
+
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<% if (canChat) { %><script src="/socket.io/socket.io.js"></script><% } %>
+<script src="/js/app.js"></script>
+<script src="/js/forms.js"></script>
+<% if (canChat) { %><script src="/js/chat-drawer.js"></script><% } %>
+<% (locals.pageScripts || []).forEach((src) => { %><script src="<%= src %>"></script><% }) %>
 </body>
 </html>

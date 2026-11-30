@@ -3,7 +3,7 @@ const courseRepository = require('../repositories/courseRepository');
 const materialRepository = require('../repositories/materialRepository');
 const AppError = require('../utils/AppError');
 const moderationService = require('./moderationService');
-const { matchesSignature } = require('../utils/fileUtils');
+const { matchesSignature, stripImageMetadata } = require('../utils/fileUtils');
 const path = require('path');
 const { MATERIAL_UPLOAD_DIR } = require('../config/upload');
 // Never expose who uploaded (id) or where the file lives on disk.
@@ -52,6 +52,9 @@ async function submitMaterial(user, { courseId, title, description, file }) {
     where: 'the title or description',
   });
 
+  // Remove hidden metadata (e.g. GPS location in photos) before saving
+  const cleanedSize = await stripImageMetadata(file.path, file.mimeType);
+
   const materialId = await materialRepository.create({
     courseId,
     uploaderId: user.user_id,
@@ -60,7 +63,7 @@ async function submitMaterial(user, { courseId, title, description, file }) {
     fileName: file.originalName.split(/[\\/]/).pop().slice(0, 255) || 'file',
     storageKey: file.storageKey,
     mimeType: file.mimeType,
-    sizeBytes: file.sizeBytes,
+    sizeBytes: cleanedSize ?? file.sizeBytes,
   });
 
   return toMaterialResponse(await materialRepository.findById(materialId));

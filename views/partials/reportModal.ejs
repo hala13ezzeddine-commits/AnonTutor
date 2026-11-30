@@ -1,0 +1,38 @@
+<%# The "Report" dialog (students and tutors). Opened by any element with data-report-type (see public/js/app.js). %>
+<div class="modal fade" id="reportModal" tabindex="-1" aria-labelledby="reportTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4">
+      <form id="reportForm" novalidate>
+        <div class="modal-header border-0 pb-0">
+          <h2 class="modal-title h5" id="reportTitle"><i class="bi bi-flag text-danger me-1"></i> Report <span id="reportWhat">this</span></h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted">Reports are private: a moderator reviews each one, and the person is never told who reported them.</p>
+          <span class="form-label d-block">What's wrong?</span>
+          <div class="d-flex flex-column gap-2">
+            <% [
+                 ['harassment', 'Harassment or insults'],
+                 ['inappropriate', 'Inappropriate content'],
+                 ['privacy', 'Sharing personal information'],
+                 ['academic_dishonesty', 'Cheating (e.g. doing graded work for someone)'],
+                 ['spam', 'Spam or advertising'],
+                 ['other', 'Something else'],
+               ].forEach(([value, label]) => { %>
+              <label class="d-flex align-items-center gap-2 p-2 rounded-3 border report-reason">
+                <input class="form-check-input m-0" type="radio" name="reason_code" value="<%= value %>"> <%= label %>
+              </label>
+            <% }) %>
+          </div>
+          <label for="reportDetails" class="form-label mt-3">Details <span class="text-muted fw-normal">(optional)</span></label>
+          <textarea id="reportDetails" name="details" class="form-control" rows="3" maxlength="1000" placeholder="Anything that helps the moderator understand"></textarea>
+          <div class="text-danger small mt-2" id="reportError"></div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger" id="reportSubmit"><i class="bi bi-flag me-1"></i> Send report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

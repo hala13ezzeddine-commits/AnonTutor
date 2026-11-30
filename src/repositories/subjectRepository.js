@@ -1,5 +1,5 @@
 //only sql no business rules returns null not "not found"
-const { query } = require('../config/db');
+const { query, pool } = require('../config/db');
 
 async function findAll() {
   const result = await query('SELECT subject_id, name FROM subjects ORDER BY name');
@@ -16,8 +16,8 @@ async function findByName(name) {
   return result.rows[0] || null;
 }
 
-async function create(name) {
-  const result = await query(
+async function create(name, client = pool) {
+  const result = await client.query(
     'INSERT INTO subjects (name) VALUES ($1) RETURNING subject_id, name',
     [name]
   );

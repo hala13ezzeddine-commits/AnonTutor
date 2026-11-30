@@ -4,7 +4,7 @@ const requestFileRepository = require('../repositories/requestFileRepository');
 const subjectRepository = require('../repositories/subjectRepository');
 const AppError = require('../utils/AppError');
 const moderationService = require('./moderationService');
-const { matchesSignature, deleteFiles } = require('../utils/fileUtils');
+const { matchesSignature, deleteFiles, stripImageMetadata } = require('../utils/fileUtils');
 const { UPLOAD_DIR, MAX_FILES_PER_REQUEST } = require('../config/upload');
 const { withTransaction } = require('../config/db');
 const assignmentRepository = require('../repositories/assignmentRepository');
@@ -38,7 +38,9 @@ async function loadVisibleRequest(user, requestId) {
   return request;
 }
 
-async function createHelpRequest(studentId, { subjectId, description, deadline, budget, helpMode }) {
+// Live requests are scheduled sessions: the slot is stored, and the deadline is the session start
+// (if no tutor has accepted by then, the expiry job marks the request expired).
+async function createHelpRequest(studentId, { subjectId, description, deadline, budget, helpMode, liveStart, liveEnd }) {
   const subject = await subjectRepository.findById(subjectId);
   if (!subject) throw AppError.notFound('Subject not found.');
 
@@ -49,9 +51,11 @@ async function createHelpRequest(studentId, { subjectId, description, deadline, 
     studentId,
     subjectId,
     description: description.trim(),
-    deadline,
+    deadline: helpMode === 'live' ? liveStart : deadline,
     budget,
     helpMode,
+    liveStart: helpMode === 'live' ? liveStart : null,
+    liveEnd: helpMode === 'live' ? liveEnd : null,
   });
 
   const request = await requestRepository.findById(requestId);
@@ -109,6 +113,12 @@ async function attachFiles(user, requestId, files) {
       if (!(await matchesSignature(file.path, file.mimeType))) {
         throw AppError.badRequest(`"${file.originalName}" is not a valid ${file.mimeType} file.`);
       }
+    }
+
+    // Remove hidden metadata (e.g. GPS location in photos) before saving
+    for (const file of files) {
+      const cleanedSize = await stripImageMetadata(file.path, file.mimeType);
+      if (cleanedSize !== null) file.sizeBytes = cleanedSize;
     }
 
     await requestFileRepository.createMany(

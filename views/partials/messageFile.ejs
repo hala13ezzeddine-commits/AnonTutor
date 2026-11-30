@@ -1,0 +1,17 @@
+<%# A photo or PDF shared in the chat (same markup as fileBlock() in public/js/chat-drawer.js).
+    Expects: m (a message with has_file, file_name, file_type, file_size), assignmentId %>
+<% if (m.has_file) { const url = `/api/assignments/${assignmentId}/messages/${m.message_id}/file`; %>
+  <% if (m.file_type.startsWith('image/')) { %>
+    <a class="msg-file-img" href="<%= url %>" target="_blank" rel="noopener" title="Open <%= m.file_name %>">
+      <img src="<%= url %>" alt="<%= m.file_name %>" loading="lazy">
+    </a>
+  <% } else { %>
+    <span class="msg-file">
+      <a class="msg-file-open" href="<%= url %>" target="_blank" rel="noopener">
+        <i class="bi bi-file-earmark-pdf"></i>
+        <span class="min-w-0"><span class="msg-file-name"><%= m.file_name %></span><span class="msg-file-size"><%= formatSize(m.file_size) %> · PDF</span></span>
+      </a>
+      <a class="msg-file-dl" href="<%= url %>?download=1" title="Download" aria-label="Download <%= m.file_name %>"><i class="bi bi-download"></i></a>
+    </span>
+  <% } %>
+<% } %>

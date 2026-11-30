@@ -12,7 +12,7 @@ async function getOne(req, res) {
 }
 
 async function create(req, res) {
-  const subject = await subjectService.createSubject(req.body.name);
+  const subject = await subjectService.createSubject(req.user, req.body.name);
   res.status(201).json({ data: subject });
 }
 

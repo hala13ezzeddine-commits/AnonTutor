@@ -1,0 +1,12 @@
+<%# The flash message (set by req.flash before a redirect), shown as a toast that fades out. %>
+<div class="toast-area">
+  <% if (locals.flash) { %>
+    <div class="toast show toast-<%= flash.type %>" role="status" aria-live="polite" data-autohide>
+      <div class="toast-body">
+        <i class="bi <%= flash.type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill' %> fs-5"></i>
+        <span class="flex-grow-1"><%= flash.message %></span>
+        <button type="button" class="btn-close btn-sm" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  <% } %>
+</div>

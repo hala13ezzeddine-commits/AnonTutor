@@ -1,7 +1,7 @@
 const { readPositiveInt } = require('./libraryValidators');
 
 const ROLES = ['student', 'tutor', 'admin'];
-const ENTITY_TYPES = ['university', 'course', 'material', 'user', 'message'];
+const ENTITY_TYPES = ['university', 'course', 'subject', 'material', 'user', 'message', 'report', 'payout'];
 
 // A reason is required when doing something serious (deactivate, hide).
 function checkReason(errors, reason, required) {

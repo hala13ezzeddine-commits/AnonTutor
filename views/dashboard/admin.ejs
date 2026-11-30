@@ -1,85 +1,93 @@
 <%- include('../partials/header') %>
+<%
+  const tiles = [
+    { icon: 'bi-backpack', label: 'Active students', value: stats.active_users_by_role.student || 0 },
+    { icon: 'bi-easel', label: 'Active tutors', value: stats.active_users_by_role.tutor || 0 },
+    { icon: 'bi-lightbulb', label: 'Open requests', value: stats.requests_by_status.open || 0 },
+    { icon: 'bi-person-check', label: 'Assigned', value: stats.requests_by_status.assigned || 0 },
+    { icon: 'bi-patch-check', label: 'Completed', value: stats.requests_by_status.completed || 0 },
+    { icon: 'bi-hourglass-split', label: 'To review', value: stats.pending_materials },
+    { icon: 'bi-camera-video', label: 'Live now', value: stats.active_live_sessions },
+    { icon: 'bi-chat-dots', label: 'Messages (24 h)', value: stats.messages_last_24h },
+    { icon: 'bi-flag', label: 'Open reports', value: stats.open_reports, href: '/admin/reports' },
+    { icon: 'bi-credit-card', label: 'Payouts owed', value: formatMoney(payoutsOwed), href: '/admin/payments' },
+  ];
+%>
 
-<!-- 1. Platform statistics -->
-<section class="card">
-  <h1>Admin dashboard</h1>
-  <div class="grid">
-    <div class="card stat"><strong><%= stats.active_users_by_role.student || 0 %></strong>active students</div>
-    <div class="card stat"><strong><%= stats.active_users_by_role.tutor || 0 %></strong>active tutors</div>
-    <div class="card stat"><strong><%= stats.requests_by_status.open || 0 %></strong>open requests</div>
-    <div class="card stat"><strong><%= stats.requests_by_status.assigned || 0 %></strong>assigned requests</div>
-    <div class="card stat"><strong><%= stats.requests_by_status.completed || 0 %></strong>completed requests</div>
-    <div class="card stat"><strong><%= stats.pending_materials %></strong>materials to review</div>
-    <div class="card stat"><strong><%= stats.active_live_sessions %></strong>live sessions now</div>
-    <div class="card stat"><strong><%= stats.messages_last_24h %></strong>messages (24 h)</div>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <p class="text-muted mb-1">Hi <%= currentUser.anonymous_name %> 👋</p>
+    <h1 class="mb-0">Platform <span class="text-gradient">overview</span></h1>
   </div>
-  <p class="muted" style="margin-bottom:0">
-    Manage <a href="/admin/users">users</a> · Manage the <a href="/admin/catalog">catalog</a> (universities, courses, subjects)
-  </p>
-</section>
+  <div class="d-flex gap-2">
+    <a class="btn btn-soft" href="/admin/users"><i class="bi bi-people me-1"></i> Users</a>
+    <a class="btn btn-soft" href="/admin/catalog"><i class="bi bi-collection me-1"></i> Catalog</a>
+    <a class="btn btn-soft" href="/admin/reports"><i class="bi bi-flag me-1"></i> Reports</a>
+  </div>
+</div>
 
-<!-- 2. Material review queue -->
-<section class="card">
-  <h2>Review queue</h2>
-  <% if (pendingMaterials.length === 0) { %>
-    <p class="muted">Nothing to review. 🎉</p>
-  <% } else { %>
-    <table>
-      <thead><tr><th>Material</th><th>Course</th><th>Uploaded by</th><th>Decision</th></tr></thead>
-      <tbody>
-        <% pendingMaterials.forEach((m) => { %>
-          <tr>
-            <td>
-              <strong><%= m.title %></strong>
-              <% if (m.description) { %><br><span class="muted"><%= m.description %></span><% } %>
-              <br><a href="/api/materials/<%= m.material_id %>/download">Open file</a>
-              <span class="muted">(<%= formatSize(m.size_bytes) %>)</span>
-            </td>
-            <td><%= m.course_code %><br><span class="muted"><%= m.university_name %></span></td>
-            <td><%= m.uploader_name %><br><span class="muted"><%= formatDate(m.created_at) %></span></td>
-            <td>
-              <form method="post" action="/admin/materials/<%= m.material_id %>/review">
-                <input type="hidden" name="status" value="approved">
-                <button type="submit">Approve</button>
-              </form>
-              <form method="post" action="/admin/materials/<%= m.material_id %>/review" style="margin-top:8px">
-                <input type="hidden" name="status" value="rejected">
-                <input name="note" maxlength="500" placeholder="Reason (required to reject)">
-                <button type="submit" class="danger" style="margin-top:4px">Reject</button>
-              </form>
-            </td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
-  <% } %>
-</section>
+<div class="row g-3 mb-5">
+  <% tiles.forEach((t) => { %>
+    <div class="col-6 col-lg-3">
+      <<%= t.href ? 'a' : 'div' %> class="card-soft h-100 d-block text-decoration-none text-body <%= t.href ? 'lift' : '' %>" <% if (t.href) { %>href="<%= t.href %>"<% } %>><div class="card-body stat-tile">
+        <span class="feature-icon"><i class="bi <%= t.icon %>"></i></span>
+        <div><strong><%= t.value %></strong><span class="small text-muted"><%= t.label %></span></div>
+      </div></<%= t.href ? 'a' : 'div' %>>
+    </div>
+  <% }) %>
+</div>
 
-<!-- 3. Recent admin actions (append-only audit log) -->
-<section class="card">
-  <h2>Recent admin actions</h2>
+<h2 class="section-title"><i class="bi bi-hourglass-split"></i> Review queue</h2>
+<% if (pendingMaterials.length === 0) { %>
+  <div class="card-soft mb-5"><%- include('../partials/emptyState', { icon: 'bi-check2-all', title: 'All caught up', text: 'New library uploads waiting for approval will appear here.' }) %></div>
+<% } else { %>
+  <div class="d-flex flex-column gap-3 mb-5">
+    <% pendingMaterials.forEach((m) => { %>
+      <div class="card-soft"><div class="card-body d-flex flex-column flex-lg-row gap-3 align-items-lg-center">
+        <span class="file-icon <%= m.mime_type.startsWith('image/') ? 'img' : '' %>"><i class="bi <%= m.mime_type.startsWith('image/') ? 'bi-file-earmark-image' : 'bi-file-earmark-pdf' %>"></i></span>
+        <div class="flex-grow-1 min-w-0">
+          <div class="fw-bold"><%= m.title %></div>
+          <div class="small text-muted"><%= m.course_code %> · <%= m.university_name %> · by <%= m.uploader_name %> · <%= timeAgo(m.created_at) %> · <%= formatSize(m.size_bytes) %></div>
+          <% if (m.description) { %><div class="small mt-1"><%= m.description %></div><% } %>
+          <a class="small" href="/api/materials/<%= m.material_id %>/download"><i class="bi bi-download"></i> Open file</a>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-start">
+          <form method="post" action="/admin/materials/<%= m.material_id %>/review">
+            <input type="hidden" name="status" value="approved">
+            <button class="btn btn-success-soft btn-sm" type="submit"><i class="bi bi-check-lg"></i> Approve</button>
+          </form>
+          <form method="post" action="/admin/materials/<%= m.material_id %>/review" class="d-flex gap-2 align-items-start" data-validate novalidate>
+            <input type="hidden" name="status" value="rejected">
+            <div>
+              <input class="form-control form-control-sm" name="note" maxlength="500" placeholder="Reason to reject" required data-msg-required="Write a reason to reject." style="min-width:200px">
+            </div>
+            <button class="btn btn-danger-soft btn-sm" type="submit">Reject</button>
+          </form>
+        </div>
+      </div></div>
+    <% }) %>
+  </div>
+<% } %>
+
+<h2 class="section-title"><i class="bi bi-clock-history"></i> Recent admin actions</h2>
+<div class="card-soft"><div class="card-body p-0">
   <% if (auditLog.length === 0) { %>
-    <p class="muted">No admin actions recorded yet.</p>
+    <%- include('../partials/emptyState', { icon: 'bi-clock-history', title: 'Nothing yet', text: 'Every admin action is recorded here permanently.' }) %>
   <% } else { %>
-    <table>
-      <thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
-      <tbody>
-        <% auditLog.forEach((a) => { %>
-          <tr>
-            <td style="white-space:nowrap"><%= formatDate(a.created_at) %></td>
-            <td><%= a.admin_name %></td>
-            <td><code><%= a.action %></code></td>
-            <td><%= a.entity_type %> #<%= a.entity_id %></td>
-            <td class="muted" style="font-size:0.85rem">
-              <% Object.entries(a.details || {}).filter(([, v]) => v !== null).forEach(([k, v]) => { %>
-                <%= k %>: <%= typeof v === 'object' ? JSON.stringify(v) : v %><br>
-              <% }) %>
-            </td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
+    <% auditLog.forEach((a) => { %>
+      <div class="d-flex gap-3 px-4 py-3 border-bottom align-items-start">
+        <%- include('../partials/avatar', { name: a.admin_name, size: 'sm' }) %>
+        <div class="flex-grow-1 min-w-0">
+          <div><span class="fw-semibold"><%= a.admin_name %></span> <code><%= a.action %></code> <span class="text-muted">on <%= a.entity_type %> #<%= a.entity_id %></span></div>
+          <% const details = Object.entries(a.details || {}).filter(([, v]) => v !== null); %>
+          <% if (details.length > 0) { %>
+            <div class="small text-muted"><% details.forEach(([k, v], i) => { %><%= i > 0 ? ' · ' : '' %><%= k %>: <%= typeof v === 'object' ? JSON.stringify(v) : v %><% }) %></div>
+          <% } %>
+        </div>
+        <span class="small text-muted flex-none"><%= timeAgo(a.created_at) %></span>
+      </div>
+    <% }) %>
   <% } %>
-</section>
+</div></div>
 
 <%- include('../partials/footer') %>

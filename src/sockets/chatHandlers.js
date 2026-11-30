@@ -1,7 +1,7 @@
 const AppError = require('../utils/AppError');
 const messageService = require('../services/messageService');
 const liveSessionService = require('../services/liveSessionService');
-const { roomName, handleEvent, parseAssignmentId, createRateLimiter } = require('./socketUtils');
+const { roomName, broadcastMessage, handleEvent, parseAssignmentId, createRateLimiter } = require('./socketUtils');
 
 function registerChatHandlers(io, socket) {
   const checkMessageRate = createRateLimiter(10, 10 * 1000); // 10 messages / 10 s per connection
@@ -24,9 +24,19 @@ function registerChatHandlers(io, socket) {
   socket.on('send-message', handleEvent(socket, async (user, payload) => {
     const assignmentId = parseAssignmentId(payload);
     checkMessageRate();
-    const message = await messageService.sendMessage(user, assignmentId, payload.body);
-    io.to(roomName(assignmentId)).emit('new-message', message);
-    return message;
+    const result = await messageService.sendMessage(user, assignmentId, payload.body);
+    broadcastMessage(io, result);
+    return result.message;
+  }));
+
+  // Leaving a chat (e.g. closing it in the header panel): stop receiving its live events.
+  socket.on('leave-assignment', handleEvent(socket, async (user, payload) => {
+    const room = roomName(parseAssignmentId(payload));
+    if (socket.rooms.has(room)) {
+      socket.leave(room);
+      socket.to(room).emit('presence', { assignmentId: Number(payload.assignmentId), anonymous_name: user.anonymous_name, online: false });
+    }
+    return null;
   }));
 
   // (4) Typing indicator: only inside a room you joined. Not saved.

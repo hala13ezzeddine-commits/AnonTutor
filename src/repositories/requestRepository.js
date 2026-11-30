@@ -2,15 +2,15 @@ const { query, pool } = require('../config/db');
 // Columns we return for a request (written by us, not user input, so it's safe to reuse).
 const REQUEST_COLUMNS = `
   r.request_id, r.student_id, r.subject_id, s.name AS subject_name,
-  r.description, r.deadline, r.budget, r.help_mode, r.status,
+  r.description, r.deadline, r.budget, r.help_mode, r.live_start, r.live_end, r.status,
   r.created_at, r.updated_at`;
 
-async function create({ studentId, subjectId, description, deadline, budget, helpMode }) {
+async function create({ studentId, subjectId, description, deadline, budget, helpMode, liveStart = null, liveEnd = null }) {
   const result = await query(
-    `INSERT INTO help_requests (student_id, subject_id, description, deadline, budget, help_mode)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO help_requests (student_id, subject_id, description, deadline, budget, help_mode, live_start, live_end)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING request_id`,
-    [studentId, subjectId, description, deadline, budget, helpMode]
+    [studentId, subjectId, description, deadline, budget, helpMode, liveStart, liveEnd]
   );
   return result.rows[0].request_id;
 }

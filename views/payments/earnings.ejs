@@ -1,0 +1,57 @@
+<%- include('../partials/header') %>
+
+<h1 class="mb-1"><span class="text-gradient">Earnings</span></h1>
+<p class="text-muted mb-4">Students pay AnonTutor before the job starts. When a job is completed, you're owed its amount minus the
+  platform fee (<%= Math.round(feeRate * 100) %>%), and an admin sends it to you.</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-4">
+    <div class="card-soft"><div class="card-body stat-tile">
+      <span class="feature-icon"><i class="bi bi-hourglass-split"></i></span>
+      <div><strong><%= formatMoney(totalOwed) %></strong><span class="small text-muted">Owed to you</span></div>
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <div class="card-soft"><div class="card-body stat-tile">
+      <span class="feature-icon"><i class="bi bi-bank"></i></span>
+      <div><strong><%= formatMoney(totalReceived) %></strong><span class="small text-muted">Received</span></div>
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <div class="card-soft"><div class="card-body stat-tile">
+      <span class="feature-icon"><i class="bi bi-patch-check"></i></span>
+      <div><strong><%= payouts.length %></strong><span class="small text-muted">Paid jobs completed</span></div>
+    </div></div>
+  </div>
+</div>
+
+<h2 class="section-title"><i class="bi bi-list-check"></i> Payouts</h2>
+<div class="card-soft"><div class="card-body p-0">
+  <% if (payouts.length === 0) { %>
+    <%- include('../partials/emptyState', { icon: 'bi-wallet2', title: 'No payouts yet', text: 'When a paid job is completed, what you are owed appears here.' }) %>
+  <% } else { %>
+    <div class="table-responsive"><table class="table table-soft align-middle">
+      <thead><tr><th class="ps-4">Job</th><th class="text-end">Amount</th><th class="text-end">Fee</th><th class="text-end">You receive</th><th class="pe-4">Status</th></tr></thead>
+      <tbody>
+        <% payouts.forEach((p) => { %>
+          <tr>
+            <td class="ps-4"><a href="/requests/<%= p.request_id %>"><%= p.subject_name %></a> <span class="small text-muted d-block">completed <%= formatDate(p.created_at) %></span></td>
+            <td class="text-end"><%= formatMoney(p.amount) %></td>
+            <td class="text-end text-muted text-nowrap">−<%= formatMoney(p.platform_fee) %></td>
+            <td class="text-end fw-bold"><%= formatMoney(p.payout_amount) %></td>
+            <td class="pe-4">
+              <% if (p.status === 'paid') { %>
+                <span class="badge rounded-pill text-bg-success-subtle text-success-emphasis border border-success-subtle"><i class="bi bi-check2-circle me-1"></i>Sent <%= new Date(p.paid_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %></span>
+                <span class="small text-muted d-block">Ref: <%= p.reference %></span>
+              <% } else { %>
+                <span class="badge rounded-pill text-bg-light border"><i class="bi bi-hourglass-split me-1"></i>Owed</span>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</div></div>
+
+<%- include('../partials/footer') %>

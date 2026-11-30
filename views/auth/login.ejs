@@ -1,20 +1,20 @@
-<%- include('../partials/header') %>
-<section class="card narrow">
-  <h1>Log in</h1>
-
-  <% if (errors.form) { %><div class="flash flash-error"><%= errors.form %></div><% } %>
-
-  <form method="post" action="/login" novalidate>
-    <label for="email">Email</label>
-    <input id="email" type="email" name="email" value="<%= values.email || '' %>" required>
-    <%- include('../partials/fieldError', { field: 'email' }) %>
-
-    <label for="password">Password</label>
-    <input id="password" type="password" name="password" required>
-    <%- include('../partials/fieldError', { field: 'password' }) %>
-
-    <button type="submit">Log in</button>
-  </form>
-  <p class="muted">No account yet? <a href="/register">Register</a></p>
-</section>
+<%- include('../partials/header', { mainClass: 'auth-wrap' }) %>
+<div class="auth-card">
+  <div class="text-center mb-4">
+    <span class="brand-mark mb-3" style="width:3rem;height:3rem;font-size:1.4rem"><i class="bi bi-mortarboard-fill"></i></span>
+    <h1 class="h3">Welcome back</h1>
+    <p class="text-muted">Log in to continue to AnonTutor</p>
+  </div>
+  <div class="card-soft"><div class="card-body p-4">
+    <% if (errors.form) { %>
+      <div class="alert alert-danger d-flex gap-2 align-items-center py-2"><i class="bi bi-exclamation-circle"></i><%= errors.form %></div>
+    <% } %>
+    <form method="post" action="/login" novalidate data-validate>
+      <%- include('../partials/form/input', { name: 'email', label: 'Email', type: 'email', value: values.email, placeholder: 'you@example.com', attrs: 'required autocomplete="email"' }) %>
+      <%- include('../partials/form/input', { name: 'password', label: 'Password', type: 'password', attrs: 'required autocomplete="current-password"' }) %>
+      <button type="submit" class="btn btn-primary w-100 mt-2">Log in</button>
+    </form>
+  </div></div>
+  <p class="text-center text-muted mt-3">New here? <a href="/register">Create an account</a></p>
+</div>
 <%- include('../partials/footer') %>

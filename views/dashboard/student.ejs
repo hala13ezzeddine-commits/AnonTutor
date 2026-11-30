@@ -1,57 +1,57 @@
 <%- include('../partials/header') %>
+<%
+  const openCount = requests.filter((r) => r.status === 'open').length;
+  const active = requests.filter((r) => ['open', 'assigned', 'in_progress'].includes(r.status));
+  const past = requests.filter((r) => !['open', 'assigned', 'in_progress'].includes(r.status));
+%>
 
-<section class="card">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px">
-    <h1 style="margin:0">My requests</h1>
-    <a class="button" style="margin:0" href="/requests/new">+ New request</a>
+<section class="greeting card-soft mb-4 overflow-hidden">
+  <div class="card-body p-4 p-md-5 d-flex flex-column flex-md-row align-items-md-center gap-4">
+    <div class="flex-grow-1">
+      <p class="text-muted mb-1">Hi <%= currentUser.anonymous_name %> 👋</p>
+      <h1 class="mb-2">What do you need help with <span class="text-gradient">today?</span></h1>
+      <p class="text-muted mb-0">
+        <%= openCount %> open request<%= openCount === 1 ? '' : 's' %> ·
+        <%= activeJobs.length %> active job<%= activeJobs.length === 1 ? '' : 's' %>
+      </p>
+    </div>
+    <a class="btn btn-primary btn-lg flex-none" href="/requests/new"><i class="bi bi-plus-lg me-1"></i> Ask for help</a>
   </div>
-
-  <% if (requests.length === 0) { %>
-    <p class="muted">You have no requests yet. Create one to get matched with a tutor.</p>
-  <% } else { %>
-    <table>
-      <thead>
-        <tr><th>Subject</th><th>Mode</th><th>Deadline</th><th>Budget</th><th>Files</th><th>Status</th><th></th></tr>
-      </thead>
-      <tbody>
-        <% requests.forEach((r) => { %>
-          <tr>
-            <td><%= r.subject_name %></td>
-            <td><%= r.help_mode %></td>
-            <td><%= formatDate(r.deadline) %></td>
-            <td><%= formatMoney(r.budget) %></td>
-            <td><%= r.file_count %></td>
-            <td><span class="badge badge-<%= r.status %>"><%= r.status %></span></td>
-            <td><a href="/requests/<%= r.request_id %>">Open</a></td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
-  <% } %>
 </section>
 
-<section class="card">
-  <h2>Active jobs</h2>
-  <% if (activeJobs.length === 0) { %>
-    <p class="muted">When a tutor accepts one of your requests, it appears here.</p>
-  <% } else { %>
-    <table>
-      <thead><tr><th>Subject</th><th>Tutor</th><th>Mode</th><th></th></tr></thead>
-      <tbody>
-        <% activeJobs.forEach((a) => { %>
-          <tr>
-            <td><%= a.subject_name %></td>
-            <td><%= a.tutor_name %></td>
-            <td><%= a.help_mode %></td>
-            <td>
-              <a href="/requests/<%= a.request_id %>">Details</a> ·
-              <a href="/assignments/<%= a.assignment_id %>/chat">Chat</a>
-            </td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
+<% if (activeJobs.length > 0) { %>
+  <h2 class="section-title"><i class="bi bi-chat-dots"></i> Ongoing help</h2>
+  <div class="row g-3 mb-5">
+    <% activeJobs.forEach((a) => { %>
+      <div class="col-md-6 col-lg-4">
+        <div class="card-soft lift h-100"><div class="card-body d-flex align-items-center gap-3">
+          <%- include('../partials/avatar', { name: a.tutor_name, size: 'lg' }) %>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-bold text-truncate"><%= a.tutor_name %></div>
+            <div class="small text-muted text-truncate"><%= a.subject_name %> · <%= a.help_mode === 'live' && a.live_start ? formatSlot(a.live_start, a.live_end) : 'Async' %></div>
+          </div>
+          <a class="btn btn-soft btn-sm" href="/assignments/<%= a.assignment_id %>/chat"><i class="bi bi-chat-dots"></i> Chat</a>
+        </div></div>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+
+<h2 class="section-title"><i class="bi bi-lightbulb"></i> My requests</h2>
+<% if (requests.length === 0) { %>
+  <div class="card-soft"><%- include('../partials/emptyState', { icon: 'bi-lightbulb', title: 'No requests yet', text: 'Describe your problem, pick a deadline and a budget, and we will show you the best tutors for it.', actionHref: '/requests/new', actionLabel: 'Ask for help' }) %></div>
+<% } else { %>
+  <div class="row g-3 mb-4">
+    <% active.forEach((r) => { %><div class="col-md-6 col-lg-4"><%- include('../partials/requestCard', { r }) %></div><% }) %>
+  </div>
+  <% if (past.length > 0) { %>
+    <details class="mt-2">
+      <summary class="text-muted small mb-3" style="cursor:pointer">Show past requests (<%= past.length %>)</summary>
+      <div class="row g-3">
+        <% past.forEach((r) => { %><div class="col-md-6 col-lg-4"><%- include('../partials/requestCard', { r }) %></div><% }) %>
+      </div>
+    </details>
   <% } %>
-</section>
+<% } %>
 
 <%- include('../partials/footer') %>

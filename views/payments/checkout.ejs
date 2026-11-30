@@ -1,0 +1,50 @@
+<%- include('../partials/header') %>
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+    <a href="/requests/<%= request.request_id %>" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back to the request</a>
+    <h1 class="mt-2 mb-1"><%= payment ? 'Receipt' : 'Payment' %></h1>
+    <p class="text-muted mb-4"><%= payment ? 'Your payment for' : 'Pay for' %> your help with <strong><%= tutorName %></strong>.</p>
+
+    <div class="alert alert-info border-0 rounded-4 d-flex gap-3 align-items-start">
+      <i class="bi bi-info-circle fs-4"></i>
+      <div><strong>Demo mode.</strong> No real money is charged: pressing Pay records the payment and opens the chat.
+        Connecting a real payment provider (sandbox/test mode) is planned for a future version.</div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="card-soft h-100"><div class="card-body">
+          <h2 class="section-title"><i class="bi bi-receipt"></i> Summary</h2>
+          <div class="d-flex justify-content-between mb-2"><span class="text-muted"><%= request.subject_name %> · <%= request.help_mode %></span></div>
+          <div class="d-flex justify-content-between py-2 border-top"><span>Amount</span><strong><%= formatMoney(split.amount) %></strong></div>
+          <div class="d-flex justify-content-between py-2 border-top small text-muted"><span>Platform fee (<%= Math.round(split.fee_rate * 100) %>%)</span><span><%= formatMoney(split.platform_fee) %></span></div>
+          <div class="d-flex justify-content-between py-2 border-top small text-muted"><span><%= tutorName %> receives</span><span><%= formatMoney(split.tutor_receives) %></span></div>
+          <p class="small text-muted mt-3 mb-0"><i class="bi bi-shield-lock"></i> AnonTutor holds your payment. The tutor is paid after the job is completed.</p>
+        </div></div>
+      </div>
+      <div class="col-md-6">
+        <div class="card-soft h-100"><div class="card-body d-flex flex-column">
+          <% if (payment) { %>
+            <h2 class="section-title"><i class="bi bi-check2-circle text-success"></i> Paid</h2>
+            <dl class="small mb-3">
+              <dt class="text-muted fw-normal">Date</dt><dd><%= formatDate(payment.paid_at) %></dd>
+              <dt class="text-muted fw-normal">Reference</dt><dd class="text-break"><code><%= payment.provider_ref %></code></dd>
+            </dl>
+            <% if (assignment.status === 'accepted') { %>
+              <a class="btn btn-primary w-100 mt-auto" href="/assignments/<%= assignment.assignment_id %>/chat"><i class="bi bi-chat-dots me-1"></i> Open the chat</a>
+            <% } %>
+          <% } else if (assignment.status === 'accepted') { %>
+            <h2 class="section-title"><i class="bi bi-credit-card"></i> Pay <span class="chip ms-1">demo</span></h2>
+            <p class="small text-muted">After paying, the chat<%= request.help_mode === 'live' ? ' and the live session' : '' %> with <%= tutorName %> open right away.</p>
+            <form method="post" action="/requests/<%= request.request_id %>/pay" class="mt-auto">
+              <button class="btn btn-primary btn-lg w-100" type="submit"><i class="bi bi-lock me-1"></i> Pay <%= formatMoney(split.amount) %></button>
+            </form>
+          <% } else { %>
+            <p class="text-muted mb-0">This job is <%= assignment.status %>.</p>
+          <% } %>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

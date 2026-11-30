@@ -2,6 +2,8 @@ const adminService = require('../../services/adminService');
 const adminLibraryService = require('../../services/adminLibraryService');
 const libraryService = require('../../services/libraryService');
 const subjectService = require('../../services/subjectService');
+const reportService = require('../../services/reportService');
+const { validateResolveReport, STATUSES: REPORT_STATUSES } = require('../../validators/reportValidators');
 const { validateMaterialReview, validateUniversity, validateCourse } = require('../../validators/libraryValidators');
 const { validateUserStatus } = require('../../validators/adminValidators');
 const { validateCreateSubject } = require('../../validators/subjectValidators');
@@ -106,11 +108,46 @@ async function createSubject(req, res) {
     return res.redirect('/admin/catalog');
   }
   await handleAction(req, res, '/admin/catalog',
-    () => subjectService.createSubject(req.body.name),
+    () => subjectService.createSubject(req.user, req.body.name),
     'Subject added.');
 }
 
+// ---------- Reports ----------
+async function showReports(req, res) {
+  const status = REPORT_STATUSES.includes(req.query.status) ? req.query.status : 'open';
+  const reports = await reportService.listReports(status);
+  res.render('admin/reports', { title: 'Reports', reports, status });
+}
+
+const REPORT_MESSAGES = {
+  dismiss: 'Report dismissed.',
+  resolve: 'Report marked as resolved.',
+  hide_message: 'Message hidden and report resolved.',
+  reject_material: 'Material taken down and report resolved.',
+  deactivate_user: 'User deactivated and report resolved.',
+};
+
+async function resolveReport(req, res) {
+  const body = { action: req.body.action, note: optionalText(req.body.note) };
+  const errors = validateResolveReport({ body }); // same validator as PATCH /api/admin/reports/:id
+  if (errors.length > 0) {
+    req.flash('error', errors[0].message);
+    return res.redirect('/admin/reports');
+  }
+  try {
+    const { deactivatedUserId } = await reportService.resolveReport(req.user, Number(req.params.id), body);
+    if (deactivatedUserId) await disconnectUser(req.app.get('io'), deactivatedUserId);
+    req.flash('success', REPORT_MESSAGES[body.action]);
+  } catch (err) {
+    if (!isUserError(err)) throw err;
+    req.flash('error', err.message);
+  }
+  res.redirect('/admin/reports');
+}
+
 module.exports = {
+  showReports,
+  resolveReport,
   reviewMaterial,
   showUsers,
   setUserStatus,

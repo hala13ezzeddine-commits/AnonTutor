@@ -1,0 +1,6 @@
+<%# Read-only star rating. Params: rating (0-5, may be decimal), optional count (number of reviews). %>
+<% const r = Number(rating) || 0; %>
+<span class="stars" aria-label="<%= r %> out of 5 stars">
+  <% for (let i = 1; i <= 5; i++) { %><i class="bi <%= r >= i ? 'bi-star-fill' : r >= i - 0.5 ? 'bi-star-half' : 'bi-star' %>"></i><% } %>
+  <% if (locals.count !== undefined) { %><span class="stars-text"><%= count > 0 ? `${r.toFixed(1)} (${count})` : 'No reviews yet' %></span><% } %>
+</span>

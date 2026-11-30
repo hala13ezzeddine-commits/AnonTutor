@@ -1,0 +1,16 @@
+<%#
+  A labelled select with its error message. Params:
+    name, label, options: [{ value, label }], value (selected), placeholder (empty first option), help, attrs
+%>
+<% const fieldId = locals.id || name; %>
+<div class="mb-3">
+  <label for="<%= fieldId %>" class="form-label"><%= label %></label>
+  <select id="<%= fieldId %>" name="<%= name %>" class="form-select <%= errors[name] ? 'is-invalid' : '' %>" <%- locals.attrs || '' %>>
+    <% if (locals.placeholder) { %><option value=""><%= placeholder %></option><% } %>
+    <% options.forEach((o) => { %>
+      <option value="<%= o.value %>" <%= String(locals.value) === String(o.value) ? 'selected' : '' %>><%= o.label %></option>
+    <% }) %>
+  </select>
+  <%- include('../fieldError', { field: name }) %>
+  <% if (locals.help) { %><div class="form-text"><%= help %></div><% } %>
+</div>

@@ -1,42 +1,85 @@
 <%- include('../partials/header') %>
-<section class="card narrow" style="max-width:600px">
-  <h1>New help request</h1>
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+    <a href="/dashboard" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Back</a>
+    <h1 class="mt-2 mb-1">Ask for <span class="text-gradient">help</span></h1>
+    <p class="text-muted mb-4">Describe your problem. We'll rank the tutors who fit it best, and you choose one.</p>
 
-  <% if (errors.form) { %><div class="flash flash-error"><%= errors.form %></div><% } %>
+    <div class="card-soft"><div class="card-body p-4">
+      <% if (errors.form) { %>
+        <div class="alert alert-danger d-flex gap-2 align-items-center py-2"><i class="bi bi-exclamation-circle"></i><%= errors.form %></div>
+      <% } %>
+      <form method="post" action="/requests" novalidate data-validate>
+        <%- include('../partials/form/select', {
+              name: 'subject_id', label: 'Subject', value: values.subject_id, placeholder: 'Choose a subject…',
+              options: subjects.map((s) => ({ value: s.subject_id, label: s.name })),
+              attrs: 'required data-msg-required="Choose a subject."' }) %>
 
-  <form method="post" action="/requests" novalidate>
-    <label for="subject_id">Subject</label>
-    <select id="subject_id" name="subject_id">
-      <option value="">Choose a subject…</option>
-      <% subjects.forEach((s) => { %>
-        <option value="<%= s.subject_id %>" <%= String(values.subject_id) === String(s.subject_id) ? 'selected' : '' %>>
-          <%= s.name %>
-        </option>
-      <% }) %>
-    </select>
-    <%- include('../partials/fieldError', { field: 'subject_id' }) %>
+        <%- include('../partials/form/textarea', {
+              name: 'description', label: 'What do you need help with?', value: values.description, rows: 5,
+              placeholder: 'Explain the problem, what you already tried, and what kind of help you need.',
+              help: 'Don’t include your name, phone number or social accounts: they will be blocked.',
+              attrs: 'required minlength="10" maxlength="5000" data-msg-required="Describe what you need help with." data-msg-minlength="Please describe your problem in at least 10 characters."' }) %>
 
-    <label for="description">What do you need help with?</label>
-    <textarea id="description" name="description"
-              placeholder="Explain the problem, what you tried, and what you need."><%= values.description || '' %></textarea>
-    <%- include('../partials/fieldError', { field: 'description' }) %>
+        <div class="mb-3">
+          <span class="form-label d-block">How do you want to work?</span>
+          <div class="row g-2">
+            <div class="col-sm-6">
+              <input type="radio" class="btn-check" name="help_mode" id="mode_async" value="async" <%= values.help_mode !== 'live' ? 'checked' : '' %>>
+              <label class="btn btn-ghost w-100 text-start p-3 h-100" for="mode_async">
+                <i class="bi bi-chat-left-text fs-5 d-block mb-1"></i><strong>Async</strong>
+                <span class="d-block small fw-normal text-muted">The tutor helps you in chat before your deadline.</span>
+              </label>
+            </div>
+            <div class="col-sm-6">
+              <input type="radio" class="btn-check" name="help_mode" id="mode_live" value="live" <%= values.help_mode === 'live' ? 'checked' : '' %>>
+              <label class="btn btn-ghost w-100 text-start p-3 h-100" for="mode_live">
+                <i class="bi bi-camera-video fs-5 d-block mb-1"></i><strong>Live session</strong>
+                <span class="d-block small fw-normal text-muted">Book a time slot, e.g. Monday 12:30–14:00, with a tutor available then.</span>
+              </label>
+            </div>
+          </div>
+          <%- include('../partials/fieldError', { field: 'help_mode' }) %>
+        </div>
 
-    <label for="deadline">Deadline</label>
-    <input id="deadline" type="datetime-local" name="deadline" min="<%= minDeadline %>" value="<%= values.deadline || '' %>">
-    <%- include('../partials/fieldError', { field: 'deadline' }) %>
+        <!-- Async: a deadline -->
+        <div data-show-when="help_mode=async">
+          <%- include('../partials/form/input', {
+                name: 'deadline', label: 'Deadline', type: 'datetime-local', value: values.deadline,
+                attrs: `required min="${minDeadline}" max="${maxDeadline}" data-msg-required="Choose a deadline." data-msg-min="The deadline must be at least 30 minutes from now." data-msg-max="The deadline must be within 90 days."` }) %>
+        </div>
 
-    <label for="budget">Budget (USD)</label>
-    <input id="budget" type="number" name="budget" min="0.01" step="0.01" value="<%= values.budget || '' %>">
-    <%- include('../partials/fieldError', { field: 'budget' }) %>
+        <!-- Live: a scheduled session (date + from + to) -->
+        <div data-show-when="help_mode=live">
+          <div class="row g-3">
+            <div class="col-md-5">
+              <%- include('../partials/form/input', {
+                    name: 'live_date', label: 'Session date', type: 'date', value: values.live_date,
+                    attrs: `required min="${minDate}" max="${maxDate}" data-msg-required="Choose the day of the session." data-msg-min="Choose today or a later day." data-msg-max="The session must be within 90 days."` }) %>
+            </div>
+            <div class="col-6 col-md-3">
+              <%- include('../partials/form/input', {
+                    name: 'live_from', label: 'From', type: 'time', value: values.live_from,
+                    attrs: 'required step="900" data-msg-required="Start time?"' }) %>
+            </div>
+            <div class="col-6 col-md-4">
+              <%- include('../partials/form/input', {
+                    name: 'live_to', label: 'To', type: 'time', value: values.live_to,
+                    attrs: 'required step="900" data-rule="after" data-after="live_from" data-msg-required="End time?"' }) %>
+            </div>
+          </div>
+          <%- include('../partials/fieldError', { field: 'session_start' }) %>
+          <%- include('../partials/fieldError', { field: 'session_end' }) %>
+          <div class="form-text mb-3"><i class="bi bi-info-circle"></i> 30 minutes to 4 hours. We'll only show tutors whose weekly availability covers this slot.</div>
+        </div>
 
-    <label for="help_mode">Mode</label>
-    <select id="help_mode" name="help_mode">
-      <option value="async" <%= values.help_mode === 'async' ? 'selected' : '' %>>Async: the tutor answers in chat before the deadline</option>
-      <option value="live" <%= values.help_mode === 'live' ? 'selected' : '' %>>Live: a real-time session with the tutor</option>
-    </select>
-    <%- include('../partials/fieldError', { field: 'help_mode' }) %>
+        <%- include('../partials/form/input', {
+              name: 'budget', label: 'Budget (USD)', type: 'number', value: values.budget, placeholder: 'e.g. 20',
+              attrs: 'required min="0.01" max="10000" step="0.01" data-msg-required="Enter your budget." data-msg-step="Use at most 2 decimals, e.g. 19.99." data-msg-min="The budget must be more than 0." data-msg-max="The budget can be at most 10000."' }) %>
 
-    <button type="submit">Create request</button>
-  </form>
-</section>
+        <button type="submit" class="btn btn-primary btn-lg w-100 mt-2"><i class="bi bi-stars me-1"></i> Find my tutors</button>
+      </form>
+    </div></div>
+  </div>
+</div>
 <%- include('../partials/footer') %>

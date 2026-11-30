@@ -1,7 +1,8 @@
-<%- include('partials/header') %>
-<section class="card narrow" style="text-align:center">
-  <h1><%= status %></h1>
-  <p><%= message %></p>
-  <a class="button" href="/">Back to home</a>
-</section>
+<%- include('partials/header', { mainClass: 'auth-wrap' }) %>
+<div class="text-center" style="max-width:460px">
+  <div class="display-1 fw-bold text-gradient"><%= status %></div>
+  <h1 class="h4 mb-2"><%= status === 404 ? "We couldn't find that page" : status === 403 ? 'You can’t open this page' : 'Something went wrong' %></h1>
+  <p class="text-muted mb-4"><%= message %></p>
+  <a class="btn btn-primary" href="/"><i class="bi bi-house me-1"></i> Back to home</a>
+</div>
 <%- include('partials/footer') %>

@@ -1,9 +1,11 @@
 const requestService = require('../../services/requestService');
 const assignmentService = require('../../services/assignmentService');
 const tutorService = require('../../services/tutorService');
+const reviewService = require('../../services/reviewService');
 const adminService = require('../../services/adminService');
 const adminLibraryService = require('../../services/adminLibraryService');
 const auditService = require('../../services/auditService');
+const paymentService = require('../../services/paymentService');
 const { isUserError } = require('../../utils/formUtils');
 
 // One URL (/dashboard), a different page for each role.
@@ -33,9 +35,12 @@ async function showTutor(req, res) {
     if (!isUserError(err)) throw err;
   }
 
+  const rating = await reviewService.getTutorRating(req.user.user_id, 3);
+
   res.render('dashboard/tutor', {
     title: 'Tutor dashboard',
     profile,
+    rating,
     offers: assignments.filter((a) => a.status === 'offered'),
     jobs: assignments.filter((a) => a.status === 'accepted'),
     history: assignments.filter((a) => !['offered', 'accepted'].includes(a.status)).slice(0, 10),
@@ -43,12 +48,15 @@ async function showTutor(req, res) {
 }
 
 async function showAdmin(req, res) {
-  const [stats, pendingMaterials, auditLog] = await Promise.all([
+  const [stats, pendingMaterials, auditLog, payouts] = await Promise.all([
     adminService.getStats(),
     adminLibraryService.listMaterialsForReview('pending'),
     auditService.listAuditLog({ limit: 15 }),
+    paymentService.getAdminPayouts(),
   ]);
-  res.render('dashboard/admin', { title: 'Admin dashboard', stats, pendingMaterials, auditLog });
+  res.render('dashboard/admin', {
+    title: 'Admin dashboard', stats, pendingMaterials, auditLog, payoutsOwed: payouts.totals.owed_to_tutors,
+  });
 }
 
 module.exports = { show };

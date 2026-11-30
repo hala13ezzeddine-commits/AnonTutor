@@ -23,4 +23,4 @@ function validateHistoryQuery(req) {
   return [];
 }
 
-module.exports = { checkMessageBody, validateSendMessage, validateHistoryQuery };
+module.exports = { MAX_MESSAGE_LENGTH, checkMessageBody, validateSendMessage, validateHistoryQuery };

@@ -1,0 +1,90 @@
+<%- include('../partials/header') %>
+<%
+  const REASONS = { spam: 'Spam', harassment: 'Harassment', inappropriate: 'Inappropriate', academic_dishonesty: 'Cheating', privacy: 'Personal info', other: 'Other' };
+  const tabs = [['open', 'Open'], ['resolved', 'Resolved'], ['dismissed', 'Dismissed']];
+%>
+
+<h1 class="mb-1"><span class="text-gradient">Reports</span></h1>
+<p class="text-muted mb-4">Messages, materials and people reported by users. Every decision is recorded in the audit log.</p>
+
+<ul class="nav nav-pills mb-4 gap-1">
+  <% tabs.forEach(([value, label]) => { %>
+    <li class="nav-item"><a class="nav-link <%= status === value ? 'active' : '' %>" href="/admin/reports?status=<%= value %>"><%= label %><% if (value === 'open' && openReports > 0) { %> <span class="badge text-bg-light"><%= openReports %></span><% } %></a></li>
+  <% }) %>
+</ul>
+
+<% if (reports.length === 0) { %>
+  <div class="card-soft"><%- include('../partials/emptyState', { icon: status === 'open' ? 'bi-shield-check' : 'bi-inbox', title: status === 'open' ? 'No open reports' : 'Nothing here', text: status === 'open' ? 'When users report something, it appears here.' : '' }) %></div>
+<% } %>
+
+<div class="d-flex flex-column gap-3">
+  <% reports.forEach((r) => { %>
+    <div class="card-soft"><div class="card-body">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <span class="chip" style="background:#fef2f2;color:#dc2626"><i class="bi bi-flag"></i><%= REASONS[r.reason_code] || r.reason_code %></span>
+        <span class="chip"><i class="bi <%= r.target_type === 'message' ? 'bi-chat-left-text' : r.target_type === 'material' ? 'bi-file-earmark' : 'bi-person' %>"></i><%= r.target_type %></span>
+        <span class="small text-muted">reported by <strong><%= r.reporter_name %></strong> · <%= timeAgo(r.created_at) %></span>
+        <% if (r.status !== 'open') { %>
+          <span class="ms-auto"><%- include('../partials/statusBadge', { status: r.status === 'resolved' ? 'completed' : 'cancelled' }) %></span>
+        <% } %>
+      </div>
+
+      <!-- What was reported -->
+      <div class="report-target mb-2">
+        <% if (r.target_type === 'message') { %>
+          <div class="small text-muted mb-1">Message by <strong><%= r.owner_name %></strong> in chat #<%= r.message_assignment_id %> <% if (r.message_hidden) { %><span class="chip ms-1">hidden</span><% } %></div>
+          <% if (r.message_body) { %><div style="white-space:pre-wrap"><%= r.message_body %></div><% } %>
+          <% if (r.message_file_name) { %>
+            <a href="/api/assignments/<%= r.message_assignment_id %>/messages/<%= r.target_id %>/file" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i> <%= r.message_file_name %></a>
+          <% } %>
+        <% } else if (r.target_type === 'material') { %>
+          <div class="small text-muted mb-1">Material by <strong><%= r.owner_name %></strong> · <%= statusLabel(r.material_status) %></div>
+          <a href="/api/materials/<%= r.target_id %>/download"><i class="bi bi-file-earmark"></i> <%= r.material_title %></a>
+        <% } else { %>
+          <div class="d-flex align-items-center gap-2">
+            <%- include('../partials/avatar', { name: r.owner_name, size: 'sm' }) %>
+            <strong><%= r.owner_name %></strong> <span class="text-muted small">(<%= r.owner_role %><%= r.owner_active ? '' : ', deactivated' %>)</span>
+          </div>
+        <% } %>
+      </div>
+      <% if (r.details) { %><p class="small mb-2"><i class="bi bi-chat-square-quote text-muted"></i> “<%= r.details %>”</p><% } %>
+
+      <% if (r.status === 'open') { %>
+        <div class="d-flex flex-wrap gap-2 align-items-start mt-3 report-actions">
+          <% if (r.target_type === 'message' && !r.message_hidden) { %>
+            <form method="post" action="/admin/reports/<%= r.report_id %>/resolve">
+              <input type="hidden" name="action" value="hide_message">
+              <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-eye-slash"></i> Hide message</button>
+            </form>
+          <% } %>
+          <% if (r.target_type === 'material' && r.material_status !== 'rejected') { %>
+            <form method="post" action="/admin/reports/<%= r.report_id %>/resolve" class="d-flex gap-2">
+              <input type="hidden" name="action" value="reject_material">
+              <input class="form-control form-control-sm" name="note" maxlength="500" placeholder="Reason (required)" style="min-width:170px">
+              <button class="btn btn-sm btn-primary" type="submit">Take down</button>
+            </form>
+          <% } %>
+          <% if (r.owner_id && r.owner_role !== 'admin' && r.owner_active) { %>
+            <form method="post" action="/admin/reports/<%= r.report_id %>/resolve" class="d-flex gap-2" data-confirm="Deactivate <%= r.owner_name %>? They will be logged out everywhere.">
+              <input type="hidden" name="action" value="deactivate_user">
+              <input class="form-control form-control-sm" name="note" maxlength="500" placeholder="Reason (required)" style="min-width:170px">
+              <button class="btn btn-sm btn-danger-soft" type="submit"><i class="bi bi-person-slash"></i> Deactivate <%= r.owner_name %></button>
+            </form>
+          <% } %>
+          <form method="post" action="/admin/reports/<%= r.report_id %>/resolve">
+            <input type="hidden" name="action" value="resolve">
+            <button class="btn btn-sm btn-success-soft" type="submit"><i class="bi bi-check-lg"></i> Mark resolved</button>
+          </form>
+          <form method="post" action="/admin/reports/<%= r.report_id %>/resolve">
+            <input type="hidden" name="action" value="dismiss">
+            <button class="btn btn-sm btn-ghost" type="submit">Dismiss</button>
+          </form>
+        </div>
+      <% } else { %>
+        <div class="small text-muted">Handled by <%= r.resolved_by_name %> · <%= timeAgo(r.resolved_at) %></div>
+      <% } %>
+    </div></div>
+  <% }) %>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,97 +1,120 @@
 <%- include('../partials/header') %>
 
-<% if (!profile) { %>
-  <div class="flash flash-error">
-    You don't have a tutor profile yet, so students can't find you.
-    <a href="/tutor/profile">Create your profile</a> with your rate, availability and subjects.
+<section class="greeting card-soft mb-4">
+  <div class="card-body p-4 p-md-5 d-flex flex-column flex-md-row align-items-md-center gap-4">
+    <div class="flex-grow-1">
+      <p class="text-muted mb-1">Hi <%= currentUser.anonymous_name %> 👋</p>
+      <h1 class="mb-2"><% if (offers.length > 0) { %>You have <span class="text-gradient"><%= offers.length %> new offer<%= offers.length === 1 ? '' : 's' %></span><% } else { %>Ready to <span class="text-gradient">help</span> someone?<% } %></h1>
+      <p class="text-muted mb-0"><%= jobs.length %> current job<%= jobs.length === 1 ? '' : 's' %><% if (profile) { %> · <%= formatMoney(profile.hourly_rate) %>/hour · <%= profile.subjects.length %> subject<%= profile.subjects.length === 1 ? '' : 's' %><% } %></p>
+    </div>
+    <a class="btn btn-soft flex-none" href="/tutor/profile"><i class="bi bi-person-badge me-1"></i> Edit my profile</a>
   </div>
-<% } else if (profile.subjects.length === 0) { %>
-  <div class="flash flash-error">
-    Your profile has no subjects, so you won't appear in any matches.
-    <a href="/tutor/profile">Add the subjects you teach</a>.
+</section>
+
+<!-- Rating from students -->
+<div class="card-soft mb-4"><div class="card-body d-flex flex-column flex-md-row gap-4 align-items-md-center">
+  <div class="text-center flex-none px-md-3">
+    <div class="display-6 fw-bold"><%= rating.count > 0 ? rating.average.toFixed(1) : '–' %></div>
+    <%- include('../partials/stars', { rating: rating.average }) %>
+    <div class="small text-muted"><%= rating.count %> review<%= rating.count === 1 ? '' : 's' %></div>
+  </div>
+  <div class="flex-grow-1">
+    <% if (rating.recent.length === 0) { %>
+      <p class="text-muted mb-0">No reviews yet. After a job is completed, the student can rate you, and your rating appears on your match cards.</p>
+    <% } else { %>
+      <% rating.recent.forEach((rv) => { %>
+        <div class="d-flex gap-2 align-items-start mb-2">
+          <%- include('../partials/avatar', { name: rv.reviewer_name, size: 'sm' }) %>
+          <div><%- include('../partials/stars', { rating: rv.rating }) %> <span class="small text-muted"><%= rv.subject_name %> · <%= timeAgo(rv.created_at) %></span>
+            <% if (rv.comment) { %><div class="small"><%= rv.comment %></div><% } %></div>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</div></div>
+
+<% if (!profile || profile.subjects.length === 0) { %>
+  <div class="alert alert-warning d-flex align-items-center gap-3 border-0 rounded-4 mb-4">
+    <i class="bi bi-exclamation-triangle fs-4"></i>
+    <div class="flex-grow-1">
+      <strong><%= !profile ? 'Students can’t find you yet.' : 'You don’t teach any subject yet.' %></strong>
+      <%= !profile ? 'Create your profile with your rate, availability and subjects.' : 'Add the subjects you teach to appear in matches.' %>
+    </div>
+    <a class="btn btn-primary btn-sm" href="/tutor/profile">Set it up</a>
   </div>
 <% } %>
 
-<!-- 1. New offers: accept or decline right here -->
-<section class="card">
-  <h1>New offers</h1>
-  <% if (offers.length === 0) { %>
-    <p class="muted">No pending offers. When a student picks you from their matches, the offer appears here.</p>
-  <% } else { %>
-    <table>
-      <thead><tr><th>Subject</th><th>Request</th><th>Mode</th><th>Deadline</th><th>Budget</th><th></th></tr></thead>
-      <tbody>
-        <% offers.forEach((a) => { %>
-          <tr>
-            <td><strong><%= a.subject_name %></strong></td>
-            <td>
-              <%= a.description.length > 90 ? a.description.slice(0, 90) + '…' : a.description %>
-              <br><a href="/requests/<%= a.request_id %>">View details and files</a>
-            </td>
-            <td><%= a.help_mode %></td>
-            <td><%= formatDate(a.deadline) %></td>
-            <td><%= formatMoney(a.budget) %></td>
-            <td style="white-space:nowrap">
-              <form method="post" action="/assignments/<%= a.assignment_id %>/status" class="inline">
-                <input type="hidden" name="status" value="accepted">
-                <button type="submit">Accept</button>
-              </form>
-              <form method="post" action="/assignments/<%= a.assignment_id %>/status" class="inline">
-                <input type="hidden" name="status" value="declined">
-                <button type="submit" class="secondary">Decline</button>
-              </form>
-            </td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
-  <% } %>
-</section>
+<h2 class="section-title"><i class="bi bi-inbox"></i> New offers</h2>
+<% if (offers.length === 0) { %>
+  <div class="card-soft mb-5"><%- include('../partials/emptyState', { icon: 'bi-inbox', title: 'No offers right now', text: 'When a student picks you from their matches, the offer appears here.' }) %></div>
+<% } else { %>
+  <div class="row g-3 mb-5">
+    <% offers.forEach((a) => { %>
+      <div class="col-md-6">
+        <div class="card-soft lift h-100"><div class="card-body d-flex flex-column gap-2">
+          <div class="d-flex justify-content-between align-items-start">
+            <h3 class="h6 fw-bold mb-0"><%= a.subject_name %></h3>
+            <span class="fw-bold text-gradient"><%= formatMoney(a.budget) %></span>
+          </div>
+          <p class="text-muted small mb-1"><%= a.description.length > 140 ? a.description.slice(0, 140) + '…' : a.description %></p>
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            <span class="chip"><i class="bi <%= a.help_mode === 'live' ? 'bi-camera-video' : 'bi-chat-left-text' %>"></i><%= a.help_mode === 'live' ? 'Live' : 'Async' %></span>
+            <% if (a.help_mode === 'live' && a.live_start) { %>
+              <span class="chip"><i class="bi bi-clock"></i><%= formatSlot(a.live_start, a.live_end) %></span>
+            <% } else { %>
+              <span class="chip"><i class="bi bi-calendar-event"></i>Due <%= formatDate(a.deadline) %></span>
+            <% } %>
+          </div>
+          <div class="mt-auto d-flex gap-2 align-items-center">
+            <form method="post" action="/assignments/<%= a.assignment_id %>/status">
+              <input type="hidden" name="status" value="accepted">
+              <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check-lg"></i> Accept</button>
+            </form>
+            <form method="post" action="/assignments/<%= a.assignment_id %>/status">
+              <input type="hidden" name="status" value="declined">
+              <button class="btn btn-ghost btn-sm" type="submit">Decline</button>
+            </form>
+            <a class="ms-auto small" href="/requests/<%= a.request_id %>">Details &amp; files</a>
+          </div>
+        </div></div>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
 
-<!-- 2. Current jobs -->
-<section class="card">
-  <h2>Current jobs</h2>
-  <% if (jobs.length === 0) { %>
-    <p class="muted">Jobs you accept appear here.</p>
-  <% } else { %>
-    <table>
-      <thead><tr><th>Subject</th><th>Mode</th><th>Deadline</th><th>Budget</th><th></th></tr></thead>
-      <tbody>
-        <% jobs.forEach((a) => { %>
-          <tr>
-            <td><%= a.subject_name %></td>
-            <td><%= a.help_mode %></td>
-            <td><%= formatDate(a.deadline) %></td>
-            <td><%= formatMoney(a.budget) %></td>
-            <td>
-              <a href="/requests/<%= a.request_id %>">Details</a> ·
-              <a href="/assignments/<%= a.assignment_id %>/chat">Open chat</a>
-            </td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
-  <% } %>
-</section>
+<h2 class="section-title"><i class="bi bi-briefcase"></i> Current jobs</h2>
+<% if (jobs.length === 0) { %>
+  <div class="card-soft mb-5"><%- include('../partials/emptyState', { icon: 'bi-briefcase', title: 'No current jobs', text: 'Jobs you accept appear here, with a quick link to the chat.' }) %></div>
+<% } else { %>
+  <div class="row g-3 mb-5">
+    <% jobs.forEach((a) => { %>
+      <div class="col-md-6 col-lg-4">
+        <div class="card-soft lift h-100"><div class="card-body d-flex flex-column gap-2">
+          <div class="d-flex justify-content-between"><h3 class="h6 fw-bold mb-0"><%= a.subject_name %></h3><%- include('../partials/statusBadge', { status: a.status }) %></div>
+          <div class="small text-muted"><%= a.help_mode === 'live' && a.live_start ? 'Session ' + formatSlot(a.live_start, a.live_end) : 'Due ' + formatDate(a.deadline) %> · <%= formatMoney(a.budget) %></div>
+          <div class="mt-auto d-flex gap-2">
+            <a class="btn btn-soft btn-sm" href="/assignments/<%= a.assignment_id %>/chat"><i class="bi bi-chat-dots"></i> Open chat</a>
+            <a class="btn btn-ghost btn-sm" href="/requests/<%= a.request_id %>">Details</a>
+          </div>
+        </div></div>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
 
-<!-- 3. History -->
 <% if (history.length > 0) { %>
-  <section class="card">
-    <h2>History</h2>
-    <table>
-      <thead><tr><th>Subject</th><th>Status</th><th>Updated</th><th></th></tr></thead>
-      <tbody>
-        <% history.forEach((a) => { %>
-          <tr>
-            <td><%= a.subject_name %></td>
-            <td><span class="badge badge-<%= a.status %>"><%= a.status %></span></td>
-            <td><%= formatDate(a.responded_at || a.assigned_at) %></td>
-            <td><% if (a.status === 'completed') { %><a href="/assignments/<%= a.assignment_id %>/chat">Chat history</a><% } %></td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
-  </section>
+  <details>
+    <summary class="text-muted small mb-3" style="cursor:pointer">History (<%= history.length %>)</summary>
+    <div class="card-soft"><div class="card-body p-0">
+      <% history.forEach((a) => { %>
+        <div class="d-flex align-items-center gap-3 px-4 py-3 border-bottom">
+          <div class="flex-grow-1"><span class="fw-semibold"><%= a.subject_name %></span> <span class="small text-muted">· <%= timeAgo(a.responded_at || a.assigned_at) %></span></div>
+          <%- include('../partials/statusBadge', { status: a.status }) %>
+          <% if (a.status === 'completed') { %><a class="small" href="/assignments/<%= a.assignment_id %>/chat">Chat history</a><% } %>
+        </div>
+      <% }) %>
+    </div></div>
+  </details>
 <% } %>
 
 <%- include('../partials/footer') %>

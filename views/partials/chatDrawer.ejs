@@ -1,0 +1,41 @@
+<%# The chat panel that slides in from the header's chat button. public/js/chat-drawer.js fills and drives it. %>
+<div class="offcanvas offcanvas-end chat-panel" tabindex="-1" id="chatPanel" aria-labelledby="chatPanelTitle"
+     data-my-name="<%= currentUser.anonymous_name %>">
+  <div class="offcanvas-header gap-2">
+    <button type="button" class="btn btn-sm btn-ghost px-2" id="panelBack" hidden aria-label="Back to conversations">
+      <i class="bi bi-arrow-left"></i>
+    </button>
+    <div class="flex-grow-1 min-w-0">
+      <h2 class="h6 mb-0 fw-bold text-truncate" id="chatPanelTitle">Messages</h2>
+      <div class="small text-muted text-truncate" id="panelSubtitle">Your conversations</div>
+    </div>
+    <button type="button" class="btn btn-sm btn-ghost px-2" id="panelReport" hidden title="Report this person" aria-label="Report this person"><i class="bi bi-flag"></i></button>
+    <a class="btn btn-sm btn-soft" id="panelFullPage" href="#" hidden title="Open full page"><i class="bi bi-arrows-angle-expand"></i></a>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+  <div class="offcanvas-body">
+    <!-- List view -->
+    <div id="panelList" class="flex-grow-1 overflow-auto">
+      <div class="empty-state"><div class="spinner-border text-primary" role="status"></div></div>
+    </div>
+    <!-- Conversation view -->
+    <div id="panelConvo" class="panel-convo" hidden>
+      <div class="chat-scroll" id="panelMessages"></div>
+      <div class="typing-line" id="panelTyping"></div>
+      <div class="chat-locked" id="panelLocked" hidden>
+        <i class="bi bi-lock fs-5"></i><span id="panelLockedText"></span>
+        <a class="btn btn-primary btn-sm" id="panelPay" href="#" hidden><i class="bi bi-credit-card me-1"></i> Pay now</a>
+      </div>
+      <form class="chat-compose" id="panelForm">
+        <div class="attach-chip" hidden></div>
+        <label class="btn btn-ghost attach-btn" title="Attach a photo or PDF (max 10 MB)">
+          <i class="bi bi-paperclip"></i><span class="visually-hidden">Attach a photo or PDF</span>
+          <input type="file" class="attach-input" accept=".pdf,.png,.jpg,.jpeg" hidden>
+        </label>
+        <textarea class="form-control" id="panelInput" rows="1" maxlength="4000" placeholder="Write a message…"></textarea>
+        <button class="btn btn-primary" type="submit" aria-label="Send"><i class="bi bi-send-fill"></i></button>
+      </form>
+      <div class="small text-danger px-3 pb-2" id="panelError"></div>
+    </div>
+  </div>
+</div>
