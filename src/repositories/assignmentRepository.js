@@ -99,20 +99,7 @@ async function hasLiveConflict({ tutorId, requestId }) {
   return result.rowCount > 0;
 }
 
-// Every completed job (admin payments page), newest first, with the student's pseudonym
-async function findCompleted() {
-  const result = await query(
-    `SELECT ${ASSIGNMENT_COLUMNS}, st.anonymous_name AS student_name
-     ${FROM_ASSIGNMENTS}
-     JOIN users st ON st.user_id = r.student_id
-     WHERE ra.status = 'completed'
-     ORDER BY ra.responded_at DESC NULLS LAST`
-  );
-  return result.rows;
-}
-
 module.exports = {
-  findCompleted,
   hasLiveConflict,
   create,
   findById,
